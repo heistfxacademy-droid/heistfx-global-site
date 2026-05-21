@@ -38,39 +38,42 @@
 :root {
   --radius: 0.875rem;
 
-  --background: oklch(0.18 0.03 175);
-  --foreground: oklch(0.97 0.01 170);
+  /* Deep navy background like the original */
+  --background: oklch(0.17 0.03 250);
+  --foreground: oklch(0.97 0.01 250);
 
-  --surface: oklch(0.22 0.035 180);
-  --surface-2: oklch(0.26 0.04 180);
+  --surface: oklch(0.21 0.035 252);
+  --surface-2: oklch(0.25 0.04 252);
 
-  --card: oklch(0.22 0.035 180);
-  --card-foreground: oklch(0.97 0.01 170);
-  --popover: oklch(0.22 0.035 180);
-  --popover-foreground: oklch(0.97 0.01 170);
+  --card: oklch(0.21 0.035 252);
+  --card-foreground: oklch(0.97 0.01 250);
+  --popover: oklch(0.21 0.035 252);
+  --popover-foreground: oklch(0.97 0.01 250);
 
-  --primary: oklch(0.82 0.18 165);
-  --primary-foreground: oklch(0.16 0.04 180);
-  --primary-glow: oklch(0.88 0.2 160);
+  /* Mint/emerald accent like the original */
+  --primary: oklch(0.84 0.18 165);
+  --primary-foreground: oklch(0.16 0.04 250);
+  --primary-glow: oklch(0.9 0.2 162);
 
-  --secondary: oklch(0.28 0.04 185);
-  --secondary-foreground: oklch(0.97 0.01 170);
+  --secondary: oklch(0.27 0.04 252);
+  --secondary-foreground: oklch(0.97 0.01 250);
 
-  --muted: oklch(0.26 0.03 185);
-  --muted-foreground: oklch(0.72 0.03 180);
+  --muted: oklch(0.27 0.03 252);
+  --muted-foreground: oklch(0.72 0.02 250);
 
-  --accent: oklch(0.82 0.18 165);
-  --accent-foreground: oklch(0.16 0.04 180);
+  --accent: oklch(0.84 0.18 165);
+  --accent-foreground: oklch(0.16 0.04 250);
 
   --destructive: oklch(0.62 0.22 27);
   --destructive-foreground: oklch(0.98 0 0);
 
   --success: oklch(0.78 0.18 155);
-  --whatsapp: oklch(0.7 0.18 145);
+  --whatsapp: oklch(0.72 0.18 145);
 
-  --border: oklch(0.32 0.03 185);
-  --input: oklch(0.32 0.03 185);
-  --ring: oklch(0.82 0.18 165);
+  --border: oklch(0.3 0.03 252);
+  --input: oklch(0.3 0.03 252);
+  --ring: oklch(0.84 0.18 165);
+
 
   --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-glow));
   --gradient-hero: radial-gradient(ellipse at top, oklch(0.3 0.08 170 / 0.5), transparent 60%);

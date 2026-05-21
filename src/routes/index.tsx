@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
@@ -38,8 +39,10 @@ function Nav() {
           <a href="#how" className="hover:text-foreground">How It Works</a>
           <a href="#pricing" className="hover:text-foreground">Pricing</a>
           <a href="#merch" className="hover:text-foreground">Merch</a>
+          <a href="#install" className="hover:text-foreground">Install Guide</a>
           <a href="#about" className="hover:text-foreground">About</a>
           <a href="#contact" className="hover:text-foreground">Contact</a>
+
         </nav>
         <a href="#pricing" className="rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 transition">
           Get Started
@@ -551,15 +554,108 @@ function WhatsAppFloat() {
   );
 }
 
+function SocialRail() {
+  const links = [
+    { Icon: Music2, href: "https://www.tiktok.com/@heistglobal", label: "TikTok" },
+    { Icon: Instagram, href: "https://www.instagram.com/_heistglobal_", label: "Instagram" },
+    { Icon: Youtube, href: "https://youtube.com/@heistglobal", label: "YouTube" },
+    { Icon: MessageCircle, href: WA, label: "WhatsApp" },
+  ];
+  return (
+    <div className="hidden lg:flex fixed left-4 top-1/2 -translate-y-1/2 z-40 flex-col gap-3">
+      {links.map(({ Icon, href, label }) => (
+        <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
+          className="grid place-items-center w-10 h-10 rounded-full bg-surface/80 border border-border text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition">
+          <Icon className="w-4 h-4" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function LiveChart() {
+  const pairs = [
+    { label: "EUR/USD", sym: "FX:EURUSD" },
+    { label: "XAU/USD", sym: "OANDA:XAUUSD" },
+    { label: "GBP/USD", sym: "FX:GBPUSD" },
+    { label: "USD/JPY", sym: "FX:USDJPY" },
+    { label: "BTC/USD", sym: "BINANCE:BTCUSDT" },
+  ];
+  const [active, setActive] = useState(pairs[0]);
+  const url = `https://s.tradingview.com/widgetembed/?frameElementId=tv-chart&symbol=${encodeURIComponent(active.sym)}&interval=15&theme=dark&style=1&locale=en&toolbar_bg=%230f172a&hide_side_toolbar=1&allow_symbol_change=0&save_image=0`;
+  return (
+    <section className="relative overflow-hidden border-y border-border">
+      <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover opacity-10" loading="lazy" width={1600} height={900} />
+      <div className="relative container mx-auto px-6 py-24">
+        <div className="text-center max-w-2xl mx-auto">
+          <span className="text-sm font-semibold text-primary uppercase tracking-wider">Live Market</span>
+          <h2 className="mt-3 text-4xl md:text-5xl font-bold">Real-time forex charts</h2>
+          <p className="mt-4 text-muted-foreground">See exactly what Heistfx Turbo Pro is analyzing — live price action streamed from global markets.</p>
+        </div>
+        <div className="mt-10 flex flex-wrap justify-center gap-2">
+          {pairs.map((p) => (
+            <button key={p.sym} onClick={() => setActive(p)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${active.sym === p.sym ? "bg-primary text-primary-foreground border-primary" : "bg-surface border-border text-muted-foreground hover:text-foreground"}`}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-8 rounded-2xl overflow-hidden border border-border bg-card shadow-card">
+          <iframe key={active.sym} title={`${active.label} live chart`} src={url}
+            className="w-full" style={{ height: 560, border: 0 }} loading="lazy" allow="fullscreen" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function InstallGuide() {
+  const steps = [
+    ["Open MetaTrader 5", "Launch your MT5 platform on desktop (Windows recommended) or VPS."],
+    ["Open the Data Folder", "In MT5: File → Open Data Folder. A new explorer window opens."],
+    ["Copy the EA File", "Navigate to MQL5 → Experts. Paste the HeistfxTurboPro.ex5 file here."],
+    ["Restart MT5", "Close and reopen MT5 so it detects the new Expert Advisor."],
+    ["Attach to Chart", "Open a chart (e.g. EURUSD M15), drag Heistfx Turbo Pro onto it."],
+    ["Enable Auto Trading", "Allow algorithmic trading and enter your MT5 account number to activate the license."],
+  ];
+  return (
+    <section id="install" className="container mx-auto px-6 py-24">
+      <div className="text-center max-w-2xl mx-auto">
+        <span className="text-sm font-semibold text-primary uppercase tracking-wider">Install Guide</span>
+        <h2 className="mt-3 text-4xl md:text-5xl font-bold">Up and running in 5 minutes</h2>
+        <p className="mt-4 text-muted-foreground">Follow these six steps after you receive your EA file via WhatsApp or email.</p>
+      </div>
+      <div className="mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {steps.map(([t, d], i) => (
+          <div key={t} className="rounded-2xl border border-border bg-card p-7">
+            <div className="flex items-center gap-3">
+              <span className="grid place-items-center w-9 h-9 rounded-lg bg-primary/15 text-primary font-bold">{i + 1}</span>
+              <h3 className="font-semibold">{t}</h3>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{d}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-10 text-center">
+        <a href={WA} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-6 py-3 font-semibold hover:opacity-90 transition">
+          <MessageCircle className="w-4 h-4" /> Need help? Message us
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function Home() {
   return (
     <main className="min-h-screen">
+      <SocialRail />
       <Nav />
       <Hero />
       <OfficeBadge />
       <Ticker />
       <Features />
       <AISection />
+      <LiveChart />
       <HowItWorks />
       <Performance />
       <Broker />
@@ -567,6 +663,7 @@ function Home() {
       <About />
       <Pricing />
       <Merch />
+      <InstallGuide />
       <Contact />
       <FAQ />
       <Footer />
