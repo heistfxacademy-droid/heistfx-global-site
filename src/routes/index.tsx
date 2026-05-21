@@ -38,8 +38,10 @@ function Nav() {
           <a href="#how" className="hover:text-foreground">How It Works</a>
           <a href="#pricing" className="hover:text-foreground">Pricing</a>
           <a href="#merch" className="hover:text-foreground">Merch</a>
+          <a href="#install" className="hover:text-foreground">Install Guide</a>
           <a href="#about" className="hover:text-foreground">About</a>
           <a href="#contact" className="hover:text-foreground">Contact</a>
+
         </nav>
         <a href="#pricing" className="rounded-lg bg-primary text-primary-foreground px-4 py-2 text-sm font-semibold hover:opacity-90 transition">
           Get Started
