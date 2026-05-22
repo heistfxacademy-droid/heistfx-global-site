@@ -414,8 +414,8 @@ function Merch() {
               <span className="text-3xl font-bold text-gradient">KES 3,000</span>
               <span className="text-muted-foreground text-sm">per hoodie</span>
             </div>
-            <a href={WA} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-6 py-3 font-semibold hover:opacity-90 transition">
-              Order Now <ArrowRight className="w-4 h-4" />
+            <MerchOrderButton />
+
             </a>
             <p className="mt-3 text-xs text-muted-foreground">Pay via M-Pesa Till, then submit your phone, email and delivery address.</p>
             <p className="mt-6 text-sm text-primary font-medium">✨ More merchandise (T-shirts, caps, mugs) coming soon!</p>
