@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
   Check, MapPin, Phone, Mail, Clock, MessageCircle, Star, Sparkles,
@@ -9,6 +9,10 @@ import heroImg from "@/assets/hero-trading.jpg";
 import aiImg from "@/assets/ai-network.jpg";
 import dashImg from "@/assets/dashboard.jpg";
 import hoodieImg from "@/assets/hoodie.png";
+import { CheckoutDialog } from "@/components/CheckoutDialog";
+import { MerchDialog } from "@/components/MerchDialog";
+import type { PlanKey } from "@/lib/payment-config";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   component: Home,
