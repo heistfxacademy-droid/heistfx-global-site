@@ -1,0 +1,172 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw } from "lucide-react";
+
+export const Route = createFileRoute("/admin")({
+  component: Admin,
+  head: () => ({ meta: [{ title: "Admin — Heistfx Turbo Pro" }, { name: "robots", content: "noindex" }] }),
+});
+
+const STATUS_COLORS: Record<string, string> = {
+  pending: "bg-yellow-500/20 text-yellow-400",
+  paid: "bg-blue-500/20 text-blue-400",
+  delivered: "bg-green-500/20 text-green-400",
+  rejected: "bg-red-500/20 text-red-400",
+};
+
+function Admin() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [email, setEmail] = useState("");
+  const [tab, setTab] = useState<"ea" | "merch">("ea");
+  const [orders, setOrders] = useState<any[]>([]);
+  const [merch, setMerch] = useState<any[]>([]);
+
+  async function load() {
+    const [eaRes, mRes] = await Promise.all([
+      supabase.from("orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("merch_orders").select("*").order("created_at", { ascending: false }),
+    ]);
+    setOrders(eaRes.data || []);
+    setMerch(mRes.data || []);
+  }
+
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) { navigate({ to: "/login" }); return; }
+      setEmail(u.user.email || "");
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
+      const admin = roles?.some((r) => r.role === "admin") || false;
+      setIsAdmin(admin);
+      if (admin) await load();
+      setLoading(false);
+    })();
+  }, [navigate]);
+
+  async function viewProof(path: string) {
+    const { data } = await supabase.storage.from("payment-proofs").createSignedUrl(path, 300);
+    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
+  }
+
+  async function updateOrder(id: string, patch: any) {
+    const { error } = await supabase.from("orders").update(patch).eq("id", id);
+    if (error) { alert(error.message); return; }
+    await load();
+  }
+  async function updateMerch(id: string, patch: any) {
+    const { error } = await supabase.from("merch_orders").update(patch).eq("id", id);
+    if (error) { alert(error.message); return; }
+    await load();
+  }
+
+  async function signOut() { await supabase.auth.signOut(); navigate({ to: "/" }); }
+
+  if (loading) return <div className="min-h-screen bg-background grid place-items-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-background grid place-items-center px-4">
+        <div className="text-center max-w-md">
+          <ShieldAlert className="w-12 h-12 text-red-400 mx-auto" />
+          <h1 className="mt-4 text-2xl font-bold">Access denied</h1>
+          <p className="mt-2 text-muted-foreground">You're signed in as <strong>{email}</strong> but this account isn't an admin.</p>
+          <Link to="/" className="mt-6 inline-flex rounded-xl bg-primary text-primary-foreground px-5 py-2.5 font-semibold">Back to site</Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b border-border">
+        <div className="container mx-auto flex items-center justify-between px-6 py-4">
+          <Link to="/" className="flex items-center gap-2 font-bold"><span className="grid place-items-center w-9 h-9 rounded-xl bg-gradient-primary text-primary-foreground"><Bot className="w-4 h-4" /></span> Admin Dashboard</Link>
+          <div className="flex items-center gap-3 text-sm">
+            <button onClick={load} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
+            <span className="text-muted-foreground hidden sm:inline">{email}</span>
+            <button onClick={signOut} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 hover:bg-surface-2"><LogOut className="w-3.5 h-3.5" /> Sign out</button>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-6 py-10">
+        <div className="flex gap-2 mb-6">
+          <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>EA Orders ({orders.length})</button>
+          <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Merch Orders ({merch.length})</button>
+        </div>
+
+        {tab === "ea" ? (
+          <div className="space-y-3">
+            {orders.length === 0 && <p className="text-muted-foreground text-center py-10">No EA orders yet.</p>}
+            {orders.map((o) => (
+              <div key={o.id} className="bg-card border border-border rounded-xl p-5">
+                <div className="flex flex-wrap items-start gap-4">
+                  <div className="flex-1 min-w-[250px]">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold capitalize">{o.plan}</span>
+                      <span className="text-primary font-bold">${o.amount_usd}</span>
+                      <span className="text-xs text-muted-foreground">≈ KES {Number(o.amount_kes).toLocaleString()}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${STATUS_COLORS[o.status] || ""}`}>{o.status}</span>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-2 uppercase">{o.payment_method}</span>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1 mt-3 text-sm">
+                      <div><span className="text-muted-foreground">Name:</span> {o.full_name}</div>
+                      <div><span className="text-muted-foreground">Email:</span> {o.email}</div>
+                      <div><span className="text-muted-foreground">Phone:</span> {o.mpesa_phone || "—"}</div>
+                      <div><span className="text-muted-foreground">MT5:</span> <span className="font-mono">{o.mt5_account}</span></div>
+                      <div><span className="text-muted-foreground">Ref:</span> <span className="font-mono">{o.payment_ref || "—"}</span></div>
+                      <div><span className="text-muted-foreground">Date:</span> {new Date(o.created_at).toLocaleString()}</div>
+                    </div>
+                    {o.ea_sent_at && <div className="text-xs text-green-400 mt-2">✓ EA sent {new Date(o.ea_sent_at).toLocaleString()}</div>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
+                  {o.proof_url && <button onClick={() => viewProof(o.proof_url)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> View proof</button>}
+                  {o.status !== "paid" && o.status !== "delivered" && (
+                    <button onClick={() => updateOrder(o.id, { status: "paid" })} className="rounded-lg bg-blue-500/20 text-blue-300 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Approve payment</button>
+                  )}
+                  {o.status !== "delivered" && (
+                    <button onClick={() => updateOrder(o.id, { status: "delivered", ea_sent_at: new Date().toISOString() })} className="rounded-lg bg-green-500/20 text-green-300 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><Send className="w-3.5 h-3.5" /> Mark EA sent</button>
+                  )}
+                  {o.status !== "rejected" && (
+                    <button onClick={() => { if (confirm("Reject this order?")) updateOrder(o.id, { status: "rejected" }); }} className="rounded-lg bg-red-500/20 text-red-300 px-3 py-1.5 text-xs font-semibold">Reject</button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {merch.length === 0 && <p className="text-muted-foreground text-center py-10">No merch orders yet.</p>}
+            {merch.map((o) => (
+              <div key={o.id} className="bg-card border border-border rounded-xl p-5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold capitalize">{o.product}</span>
+                  <span className="text-primary font-bold">KES {Number(o.amount_kes).toLocaleString()}</span>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${STATUS_COLORS[o.status] || ""}`}>{o.status}</span>
+                  <span className="text-xs bg-surface-2 px-2 py-0.5 rounded">{o.size} · {o.color}</span>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1 mt-3 text-sm">
+                  <div><span className="text-muted-foreground">Name:</span> {o.full_name}</div>
+                  <div><span className="text-muted-foreground">Phone:</span> {o.phone}</div>
+                  <div><span className="text-muted-foreground">Email:</span> {o.email}</div>
+                  <div className="md:col-span-2"><span className="text-muted-foreground">Address:</span> {o.address}</div>
+                  <div><span className="text-muted-foreground">Date:</span> {new Date(o.created_at).toLocaleString()}</div>
+                  {o.admin_notes && <div className="md:col-span-3"><span className="text-muted-foreground">Notes:</span> {o.admin_notes}</div>}
+                </div>
+                <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
+                  {o.proof_url && <button onClick={() => viewProof(o.proof_url)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> View proof</button>}
+                  {o.status !== "paid" && o.status !== "delivered" && <button onClick={() => updateMerch(o.id, { status: "paid" })} className="rounded-lg bg-blue-500/20 text-blue-300 px-3 py-1.5 text-xs font-semibold">Confirm payment</button>}
+                  {o.status !== "delivered" && <button onClick={() => updateMerch(o.id, { status: "delivered" })} className="rounded-lg bg-green-500/20 text-green-300 px-3 py-1.5 text-xs font-semibold">Mark delivered</button>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
