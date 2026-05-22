@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
   Check, MapPin, Phone, Mail, Clock, MessageCircle, Star, Sparkles,
@@ -9,6 +9,10 @@ import heroImg from "@/assets/hero-trading.jpg";
 import aiImg from "@/assets/ai-network.jpg";
 import dashImg from "@/assets/dashboard.jpg";
 import hoodieImg from "@/assets/hoodie.png";
+import { CheckoutDialog } from "@/components/CheckoutDialog";
+import { MerchDialog } from "@/components/MerchDialog";
+import type { PlanKey } from "@/lib/payment-config";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -345,16 +349,17 @@ function About() {
 }
 
 function Pricing() {
-  const plans = [
-    { name: "Monthly", desc: "Perfect for trying out the bot", price: "$99", per: "/month", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
-    { name: "Quarterly", desc: "Save vs monthly — great mid-term option", price: "$269", per: "/3 months", featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
-    { name: "Yearly", desc: "Best value — biggest savings for serious traders", price: "$949", per: "/year", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "All updates included", "Free strategy guides"] },
+  const [open, setOpen] = useState<PlanKey | null>(null);
+  const plans: Array<{ key: PlanKey; name: string; desc: string; price: string; per: string; featured?: boolean; feats: string[] }> = [
+    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", price: "$99", per: "/month", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
+    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", price: "$269", per: "/3 months", featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
+    { key: "yearly", name: "Yearly", desc: "Best value — biggest savings for serious traders", price: "$949", per: "/year", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "All updates included", "Free strategy guides"] },
   ];
   return (
     <section id="pricing" className="container mx-auto px-6 py-24">
       <div className="text-center max-w-2xl mx-auto">
         <h2 className="text-4xl md:text-5xl font-bold">Simple, Transparent Pricing</h2>
-        <p className="mt-4 text-muted-foreground">Pay via M-Pesa Till or USDT (TRC20). Upload your payment screenshot and we'll deliver your EA within 24 hours.</p>
+        <p className="mt-4 text-muted-foreground">Pay via M-Pesa STK Push or USDT (TRC20). Auto checkout — we deliver your EA after payment confirmation.</p>
       </div>
       <div className="mt-14 grid md:grid-cols-3 gap-6">
         {plans.map((p) => (
@@ -369,12 +374,13 @@ function Pricing() {
             <ul className="mt-6 space-y-3">
               {p.feats.map((f) => <li key={f} className="flex gap-2 text-sm"><Check className="w-4 h-4 text-primary mt-0.5 shrink-0" /> {f}</li>)}
             </ul>
-            <a href={WA} target="_blank" rel="noopener noreferrer" className={`mt-7 block text-center rounded-xl py-3 font-semibold transition ${p.featured ? "bg-primary text-primary-foreground hover:opacity-90" : "bg-surface-2 hover:bg-secondary"}`}>
+            <button onClick={() => setOpen(p.key)} className={`mt-7 block w-full text-center rounded-xl py-3 font-semibold transition ${p.featured ? "bg-primary text-primary-foreground hover:opacity-90" : "bg-surface-2 hover:bg-secondary"}`}>
               Get Started
-            </a>
+            </button>
           </div>
         ))}
       </div>
+      {open && <CheckoutDialog planKey={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }
@@ -408,8 +414,8 @@ function Merch() {
               <span className="text-3xl font-bold text-gradient">KES 3,000</span>
               <span className="text-muted-foreground text-sm">per hoodie</span>
             </div>
-            <a href={WA} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-6 py-3 font-semibold hover:opacity-90 transition">
-              Order Now <ArrowRight className="w-4 h-4" />
+            <MerchOrderButton />
+
             </a>
             <p className="mt-3 text-xs text-muted-foreground">Pay via M-Pesa Till, then submit your phone, email and delivery address.</p>
             <p className="mt-6 text-sm text-primary font-medium">✨ More merchandise (T-shirts, caps, mugs) coming soon!</p>
