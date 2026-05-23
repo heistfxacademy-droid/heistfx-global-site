@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
   Check, MapPin, Phone, Mail, Clock, MessageCircle, Star, Sparkles,
-  Music2, Instagram, Youtube,
+  Music2, Instagram, Youtube, Send,
 } from "lucide-react";
 import heroImg from "@/assets/hero-trading.jpg";
 import aiImg from "@/assets/ai-network.jpg";
