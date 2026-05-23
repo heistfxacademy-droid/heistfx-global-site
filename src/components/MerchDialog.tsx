@@ -15,6 +15,21 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [stkLoading, setStkLoading] = useState(false);
+  const [stkMsg, setStkMsg] = useState("");
+  const stkFn = useServerFn(sendNestlinkStk);
+
+  async function triggerStk() {
+    setStkMsg(""); setError("");
+    if (!form.phone) { setError("Enter your phone first."); return; }
+    setStkLoading(true);
+    try {
+      const r = await stkFn({ data: { phone: form.phone, amount: PRICE_KES, reference: `MERCH-${Date.now().toString().slice(-6)}`, description: `Heistglobal Hoodie ${form.size}` } });
+      if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
+      else setStkMsg(r.error || "Could not auto-send. Use the link below.");
+    } catch (e: any) { setStkMsg(e?.message || "Could not auto-send. Use the link below."); }
+    finally { setStkLoading(false); }
+  }
 
   async function submit() {
     setError("");
