@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
+import { sendNestlinkStk } from "@/lib/nestlink.functions";
 import { X, Copy, Upload, Phone, ExternalLink, CheckCircle2, Loader2 } from "lucide-react";
 
 type Method = "mpesa" | "usdt";
