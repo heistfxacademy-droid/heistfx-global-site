@@ -104,8 +104,12 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
               <div className="flex items-center justify-between"><span className="text-muted-foreground">Pay to Till</span>
                 <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>
               </div>
-              <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full rounded-lg bg-primary text-primary-foreground py-2 font-semibold text-xs">
-                <Phone className="w-3.5 h-3.5" /> Pay via STK Push <ExternalLink className="w-3.5 h-3.5" />
+              <button onClick={triggerStk} disabled={stkLoading} className="flex items-center justify-center gap-2 w-full rounded-lg bg-primary text-primary-foreground py-2 font-semibold text-xs disabled:opacity-60">
+                {stkLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Phone className="w-3.5 h-3.5" />} Send STK Push to my phone
+              </button>
+              {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
+              <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full rounded-lg border border-border py-2 font-semibold text-xs">
+                Or open Nestlink page <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
             <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="M-Pesa confirmation code"
