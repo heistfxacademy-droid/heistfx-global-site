@@ -13,6 +13,7 @@ import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
 import type { PlanKey } from "@/lib/payment-config";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -385,6 +386,18 @@ function Pricing() {
   );
 }
 
+function MerchOrderButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} size="lg" className="mt-6 bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95">
+        Order Hoodie Now
+      </Button>
+      {open && <MerchDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 function Merch() {
   return (
     <section id="merch" className="bg-surface/40 border-y border-border">
@@ -415,8 +428,6 @@ function Merch() {
               <span className="text-muted-foreground text-sm">per hoodie</span>
             </div>
             <MerchOrderButton />
-
-            </a>
             <p className="mt-3 text-xs text-muted-foreground">Pay via M-Pesa Till, then submit your phone, email and delivery address.</p>
             <p className="mt-6 text-sm text-primary font-medium">✨ More merchandise (T-shirts, caps, mugs) coming soon!</p>
           </div>
