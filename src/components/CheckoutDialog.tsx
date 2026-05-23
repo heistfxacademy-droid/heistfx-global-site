@@ -20,6 +20,22 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const [paymentRef, setPaymentRef] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [stkLoading, setStkLoading] = useState(false);
+  const [stkMsg, setStkMsg] = useState("");
+  const stkFn = useServerFn(sendNestlinkStk);
+
+  async function triggerStk() {
+    setStkMsg(""); setError("");
+    if (!form.phone) { setError("Enter your M-Pesa phone first."); return; }
+    setStkLoading(true);
+    try {
+      const r = await stkFn({ data: { phone: form.phone, amount: amountKes, reference: `EA-${planKey}-${Date.now().toString().slice(-6)}`, description: `Heistfx ${plan.name}` } });
+      if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
+      else setStkMsg(r.error || "Could not auto-send. Use the payment link below.");
+    } catch (e: any) {
+      setStkMsg(e?.message || "Could not auto-send. Use the payment link below.");
+    } finally { setStkLoading(false); }
+  }
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
