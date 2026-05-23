@@ -8,6 +8,7 @@ const Input = z.object({
   description: z.string().min(1).max(140),
 });
 
+// Accepts 07XXXXXXXX, 01XXXXXXXX, +2547…, 2547…, 2541… → 2547XXXXXXXX / 2541XXXXXXXX
 function normalizePhone(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   if (digits.startsWith("254")) return digits;
@@ -16,65 +17,46 @@ function normalizePhone(raw: string): string {
   return digits;
 }
 
-// Best-effort STK push via Nestlink. Tries the most common REST shapes
-// since Nestlink does not publish full public API docs. Returns a friendly
-// error if all attempts fail so the user can still pay via the hosted link.
 export const sendNestlinkStk = createServerFn({ method: "POST" })
   .inputValidator((data) => Input.parse(data))
   .handler(async ({ data }) => {
     const apiKey = process.env.NESTLINK_API_KEY;
-    if (!apiKey) {
-      return { ok: false as const, error: "Payment provider not configured." };
-    }
+    if (!apiKey) return { ok: false as const, error: "Payment provider not configured." };
+
     const phone = normalizePhone(data.phone);
-    const body = {
-      phone,
-      msisdn: phone,
-      amount: data.amount,
-      reference: data.reference,
-      account_reference: data.reference,
-      description: data.description,
-      narrative: data.description,
-      merchant: "Heistglobal",
-    };
-
-    const endpoints = [
-      "https://api.nestlink.co.ke/api/v1/stk-push",
-      "https://api.nestlink.co.ke/v1/stk-push",
-      "https://nestlink.co.ke/api/v1/stk-push",
-      "https://api.nestlink.co.ke/api/stk/push",
-    ];
-
-    let lastErr = "";
-    for (const url of endpoints) {
-      const authVariants: Record<string, string>[] = [
-        { Authorization: `Bearer ${apiKey}` },
-        { "X-API-Key": apiKey },
-        { "x-api-key": apiKey },
-      ];
-      for (const auth of authVariants) {
-        try {
-          const res = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json", ...auth },
-            body: JSON.stringify(body),
-          });
-          const text = await res.text();
-          if (res.ok) {
-            return { ok: true as const, status: res.status, response: text.slice(0, 500) };
-          }
-          if (res.status !== 404 && res.status !== 405) {
-            lastErr = `HTTP ${res.status}: ${text.slice(0, 200)}`;
-          }
-        } catch (e: any) {
-          lastErr = e?.message || "Network error";
-        }
-      }
+    if (!/^254(7|1)\d{8}$/.test(phone)) {
+      return { ok: false as const, error: "Invalid Safaricom number. Use 07XXXXXXXX or 01XXXXXXXX." };
     }
-    return {
-      ok: false as const,
-      error:
-        lastErr ||
-        "Could not reach Nestlink. Please use the payment link button instead — the STK prompt will arrive there.",
-    };
+
+    try {
+      const res = await fetch("https://api.nestlink.co.ke/runPrompt", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "Api-Secret": apiKey,
+        },
+        body: JSON.stringify({
+          phone,
+          amount: data.amount,
+          load_response: true,
+          transaction_desc: `${data.description} (${data.reference})`.slice(0, 140),
+        }),
+      });
+      const json: any = await res.json().catch(() => ({}));
+      if (res.ok && json?.status && json?.data?.ResponseCode === "0") {
+        return {
+          ok: true as const,
+          message: json?.data?.ResultDesc || "STK push sent. Check your phone.",
+          checkoutRequestId: json?.data?.CheckoutRequestID,
+          mpesaRef: json?.data?.MpesaRef,
+        };
+      }
+      return {
+        ok: false as const,
+        error: json?.msg || json?.data?.ResultDesc || `Payment failed (HTTP ${res.status}).`,
+      };
+    } catch (e: any) {
+      return { ok: false as const, error: e?.message || "Network error reaching payment provider." };
+    }
   });
