@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG } from "@/lib/payment-config";
+import { sendNestlinkStk } from "@/lib/nestlink.functions";
 import { X, Copy, Upload, Phone, ExternalLink, CheckCircle2, Loader2 } from "lucide-react";
 
 const PRICE_KES = 3000;
