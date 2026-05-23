@@ -47,11 +47,12 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
 
     let lastErr = "";
     for (const url of endpoints) {
-      for (const auth of [
+      const authVariants: Record<string, string>[] = [
         { Authorization: `Bearer ${apiKey}` },
         { "X-API-Key": apiKey },
         { "x-api-key": apiKey },
-      ]) {
+      ];
+      for (const auth of authVariants) {
         try {
           const res = await fetch(url, {
             method: "POST",
