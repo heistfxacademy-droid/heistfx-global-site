@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG } from "@/lib/payment-config";
+import { sendNestlinkStk } from "@/lib/nestlink.functions";
 import { X, Copy, Upload, Phone, ExternalLink, CheckCircle2, Loader2 } from "lucide-react";
 
 const PRICE_KES = 3000;
@@ -13,6 +15,21 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [stkLoading, setStkLoading] = useState(false);
+  const [stkMsg, setStkMsg] = useState("");
+  const stkFn = useServerFn(sendNestlinkStk);
+
+  async function triggerStk() {
+    setStkMsg(""); setError("");
+    if (!form.phone) { setError("Enter your phone first."); return; }
+    setStkLoading(true);
+    try {
+      const r = await stkFn({ data: { phone: form.phone, amount: PRICE_KES, reference: `MERCH-${Date.now().toString().slice(-6)}`, description: `Heistglobal Hoodie ${form.size}` } });
+      if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
+      else setStkMsg(r.error || "Could not auto-send. Use the link below.");
+    } catch (e: any) { setStkMsg(e?.message || "Could not auto-send. Use the link below."); }
+    finally { setStkLoading(false); }
+  }
 
   async function submit() {
     setError("");
@@ -87,8 +104,12 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
               <div className="flex items-center justify-between"><span className="text-muted-foreground">Pay to Till</span>
                 <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>
               </div>
-              <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full rounded-lg bg-primary text-primary-foreground py-2 font-semibold text-xs">
-                <Phone className="w-3.5 h-3.5" /> Pay via STK Push <ExternalLink className="w-3.5 h-3.5" />
+              <button onClick={triggerStk} disabled={stkLoading} className="flex items-center justify-center gap-2 w-full rounded-lg bg-primary text-primary-foreground py-2 font-semibold text-xs disabled:opacity-60">
+                {stkLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Phone className="w-3.5 h-3.5" />} Send STK Push to my phone
+              </button>
+              {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
+              <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full rounded-lg border border-border py-2 font-semibold text-xs">
+                Or open Nestlink page <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
             <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="M-Pesa confirmation code"
