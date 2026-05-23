@@ -385,6 +385,18 @@ function Pricing() {
   );
 }
 
+function MerchOrderButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} size="lg" className="mt-6 bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95">
+        Order Hoodie Now
+      </Button>
+      {open && <MerchDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 function Merch() {
   return (
     <section id="merch" className="bg-surface/40 border-y border-border">
