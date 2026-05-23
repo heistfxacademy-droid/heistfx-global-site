@@ -574,9 +574,10 @@ function WhatsAppFloat() {
 
 function SocialRail() {
   const links = [
-    { Icon: Music2, href: "https://www.tiktok.com/@heistglobal", label: "TikTok" },
-    { Icon: Instagram, href: "https://www.instagram.com/_heistglobal_", label: "Instagram" },
-    { Icon: Youtube, href: "https://youtube.com/@heistglobal", label: "YouTube" },
+    { Icon: Send, href: "https://t.me/Heistfxacademy", label: "Telegram" },
+    { Icon: Music2, href: "https://www.tiktok.com/@heistglobal?_r=1&_t=ZS-96YzPpWpKCK", label: "TikTok" },
+    { Icon: Instagram, href: "https://www.instagram.com/_heistglobal_?igsh=MXRiZG91bXJ6Zmk5Mg%3D%3D&utm_source=qr", label: "Instagram" },
+    { Icon: Youtube, href: "https://youtube.com/@heistglobal?si=_3Ow7BQ2EJP_CGkP", label: "YouTube" },
     { Icon: MessageCircle, href: WA, label: "WhatsApp" },
   ];
   return (
