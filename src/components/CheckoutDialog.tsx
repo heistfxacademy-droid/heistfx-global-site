@@ -153,11 +153,17 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                   <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
+              <button onClick={triggerStk} disabled={stkLoading}
+                className="flex items-center justify-center gap-2 w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold disabled:opacity-60">
+                {stkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
+                Send STK Push to {form.phone || "my phone"}
+              </button>
+              {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
               <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer"
-                className="flex items-center justify-center gap-2 w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold">
-                <Phone className="w-4 h-4" /> Pay via STK Push (Nestlink) <ExternalLink className="w-4 h-4" />
+                className="flex items-center justify-center gap-2 w-full rounded-xl border border-border py-2.5 text-sm font-semibold">
+                Or open Nestlink payment page <ExternalLink className="w-4 h-4" />
               </a>
-              <p className="text-xs text-muted-foreground">Tap above to open the secure Nestlink M-Pesa payment page. Enter your phone, approve the STK prompt, and come back to confirm.</p>
+              <p className="text-xs text-muted-foreground">Approve the STK prompt on your phone, then enter the M-Pesa confirmation code below and submit.</p>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">M-Pesa confirmation code (optional)</label>
                 <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="e.g. SI9X..."
