@@ -415,8 +415,6 @@ function Merch() {
               <span className="text-muted-foreground text-sm">per hoodie</span>
             </div>
             <MerchOrderButton />
-
-            </a>
             <p className="mt-3 text-xs text-muted-foreground">Pay via M-Pesa Till, then submit your phone, email and delivery address.</p>
             <p className="mt-6 text-sm text-primary font-medium">✨ More merchandise (T-shirts, caps, mugs) coming soon!</p>
           </div>
