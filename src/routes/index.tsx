@@ -536,9 +536,10 @@ function Footer() {
           <div className="font-semibold">Follow</div>
           <div className="mt-3 flex gap-3">
             {[
-              { Icon: Music2, href: "https://www.tiktok.com/@heistglobal", label: "TikTok" },
-              { Icon: Instagram, href: "https://www.instagram.com/_heistglobal_", label: "Instagram" },
-              { Icon: Youtube, href: "https://youtube.com/@heistglobal", label: "YouTube" },
+              { Icon: Send, href: "https://t.me/Heistfxacademy", label: "Telegram" },
+              { Icon: Music2, href: "https://www.tiktok.com/@heistglobal?_r=1&_t=ZS-96YzPpWpKCK", label: "TikTok" },
+              { Icon: Instagram, href: "https://www.instagram.com/_heistglobal_?igsh=MXRiZG91bXJ6Zmk5Mg%3D%3D&utm_source=qr", label: "Instagram" },
+              { Icon: Youtube, href: "https://youtube.com/@heistglobal?si=_3Ow7BQ2EJP_CGkP", label: "YouTube" },
               { Icon: MessageCircle, href: WA, label: "WhatsApp" },
             ].map(({ Icon, href, label }) => (
               <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}
