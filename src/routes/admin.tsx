@@ -122,6 +122,7 @@ function Admin() {
         <div className="flex gap-2 mb-6">
           <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>EA Orders ({orders.length})</button>
           <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Merch Orders ({merch.length})</button>
+          <button onClick={() => setTab("signups")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "signups" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Signups ({signups.length})</button>
         </div>
 
         {tab === "ea" ? (
@@ -164,7 +165,7 @@ function Admin() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : tab === "merch" ? (
           <div className="space-y-3">
             {merch.length === 0 && <p className="text-muted-foreground text-center py-10">No merch orders yet.</p>}
             {merch.map((o) => (
@@ -188,6 +189,19 @@ function Admin() {
                   {o.status !== "paid" && o.status !== "delivered" && <button onClick={() => updateMerch(o.id, { status: "paid" })} className="rounded-lg bg-blue-500/20 text-blue-300 px-3 py-1.5 text-xs font-semibold">Confirm payment</button>}
                   {o.status !== "delivered" && <button onClick={() => updateMerch(o.id, { status: "delivered" })} className="rounded-lg bg-green-500/20 text-green-300 px-3 py-1.5 text-xs font-semibold">Mark delivered</button>}
                 </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {signups.length === 0 && <p className="text-muted-foreground text-center py-10">No signups yet.</p>}
+            {signups.map((s) => (
+              <div key={s.id} className="bg-card border border-border rounded-xl p-5 flex items-center justify-between">
+                <div className="flex flex-col gap-1">
+                  <span className="font-bold text-sm">{s.full_name || s.email || "Unnamed user"}</span>
+                  <span className="text-xs text-muted-foreground">{s.email || "—"}</span>
+                </div>
+                <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(s.created_at).toLocaleString()}</span>
               </div>
             ))}
           </div>
