@@ -20,9 +20,10 @@ function Admin() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
-  const [tab, setTab] = useState<"ea" | "merch">("ea");
+  const [tab, setTab] = useState<"ea" | "merch" | "signups">("ea");
   const [orders, setOrders] = useState<any[]>([]);
   const [merch, setMerch] = useState<any[]>([]);
+  const [signups, setSignups] = useState<any[]>([]);
   const [stats, setStats] = useState({ totalVisits: 0, visits24h: 0, uniqueVisitors: 0, signups: 0, activeUsers24h: 0 });
 
   async function load() {
@@ -33,18 +34,19 @@ function Admin() {
       supabase.from("page_views").select("*", { count: "exact", head: true }),
       supabase.from("page_views").select("*", { count: "exact", head: true }).gte("created_at", since24h),
       supabase.from("page_views").select("session_id"),
-      supabase.from("profiles").select("*", { count: "exact", head: true }),
+      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("page_views").select("session_id").gte("created_at", since24h),
     ]);
     setOrders(eaRes.data || []);
     setMerch(mRes.data || []);
+    setSignups(signupsRes.data || []);
     const uniqueAll = new Set((vUniq.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
     const uniqueActive = new Set((active24.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
     setStats({
       totalVisits: vTotal.count || 0,
       visits24h: v24.count || 0,
       uniqueVisitors: uniqueAll,
-      signups: signupsRes.count || 0,
+      signups: signupsRes.data?.length || 0,
       activeUsers24h: uniqueActive,
     });
   }
@@ -120,6 +122,7 @@ function Admin() {
         <div className="flex gap-2 mb-6">
           <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>EA Orders ({orders.length})</button>
           <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Merch Orders ({merch.length})</button>
+          <button onClick={() => setTab("signups")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "signups" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Signups ({signups.length})</button>
         </div>
 
         {tab === "ea" ? (
@@ -162,7 +165,7 @@ function Admin() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : tab === "merch" ? (
           <div className="space-y-3">
             {merch.length === 0 && <p className="text-muted-foreground text-center py-10">No merch orders yet.</p>}
             {merch.map((o) => (
@@ -186,6 +189,19 @@ function Admin() {
                   {o.status !== "paid" && o.status !== "delivered" && <button onClick={() => updateMerch(o.id, { status: "paid" })} className="rounded-lg bg-blue-500/20 text-blue-300 px-3 py-1.5 text-xs font-semibold">Confirm payment</button>}
                   {o.status !== "delivered" && <button onClick={() => updateMerch(o.id, { status: "delivered" })} className="rounded-lg bg-green-500/20 text-green-300 px-3 py-1.5 text-xs font-semibold">Mark delivered</button>}
                 </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {signups.length === 0 && <p className="text-muted-foreground text-center py-10">No signups yet.</p>}
+            {signups.map((s) => (
+              <div key={s.id} className="bg-card border border-border rounded-xl p-5 flex items-center justify-between">
+                <div className="flex flex-col gap-1">
+                  <span className="font-bold text-sm">{s.full_name || s.email || "Unnamed user"}</span>
+                  <span className="text-xs text-muted-foreground">{s.email || "—"}</span>
+                </div>
+                <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(s.created_at).toLocaleString()}</span>
               </div>
             ))}
           </div>
