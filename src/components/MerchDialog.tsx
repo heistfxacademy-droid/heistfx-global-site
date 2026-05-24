@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG } from "@/lib/payment-config";
 import { sendNestlinkStk } from "@/lib/nestlink.functions";
-import { X, Copy, Upload, Phone, ExternalLink, CheckCircle2, Loader2 } from "lucide-react";
+import { X, Copy, Upload, Phone, CheckCircle2, Loader2 } from "lucide-react";
 
 const PRICE_KES = 3000;
 const SIZES = ["S", "M", "L", "XL", "XXL"];
@@ -26,8 +26,8 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
     try {
       const r = await stkFn({ data: { phone: form.phone, amount: PRICE_KES, reference: `MERCH-${Date.now().toString().slice(-6)}`, description: `Heistglobal Hoodie ${form.size}` } });
       if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
-      else setStkMsg(r.error || "Could not auto-send. Use the link below.");
-    } catch (e: any) { setStkMsg(e?.message || "Could not auto-send. Use the link below."); }
+      else setStkMsg(r.error || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
+    } catch (e: any) { setStkMsg(e?.message || "Could not auto-send. Pay to the Till number or use USDT (TRC20)."); }
     finally { setStkLoading(false); }
   }
 
@@ -108,9 +108,6 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
                 {stkLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Phone className="w-3.5 h-3.5" />} Send STK Push to my phone
               </button>
               {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
-              <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 w-full rounded-lg border border-border py-2 font-semibold text-xs">
-                Or open Nestlink page <ExternalLink className="w-3.5 h-3.5" />
-              </a>
             </div>
             <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="M-Pesa confirmation code"
               className="w-full rounded-lg bg-surface-2 border border-border px-3 py-2.5 text-sm focus:outline-none focus:border-primary" />
