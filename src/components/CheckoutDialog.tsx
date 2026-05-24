@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { sendNestlinkStk } from "@/lib/nestlink.functions";
-import { getUsdToKesRate } from "@/lib/rates.functions";
+import { fetchUsdToKesRate } from "@/lib/rates";
 import { X, Copy, Upload, Phone, CheckCircle2, Loader2 } from "lucide-react";
 
 type Method = "mpesa" | "usdt";
@@ -25,7 +25,6 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const [stkLoading, setStkLoading] = useState(false);
   const [stkMsg, setStkMsg] = useState("");
   const stkFn = useServerFn(sendNestlinkStk);
-  const rateFn = useServerFn(getUsdToKesRate);
   const amountKes = Math.round(plan.usd * usdToKes);
 
   async function triggerStk() {
@@ -42,7 +41,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   }
 
   useEffect(() => {
-    rateFn().then((r) => {
+    fetchUsdToKesRate().then((r) => {
       setUsdToKes(r.rate);
       setRateSource(r.source);
     });
@@ -53,7 +52,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       }
       setCheckingAuth(false);
     });
-  }, [rateFn]);
+  }, []);
 
   if (checkingAuth) return <Backdrop onClose={onClose}><div className="p-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div></Backdrop>;
 
