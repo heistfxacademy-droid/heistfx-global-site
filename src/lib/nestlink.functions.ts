@@ -21,7 +21,10 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
   .inputValidator((data) => Input.parse(data))
   .handler(async ({ data }) => {
     const apiKey = process.env.NESTLINK_API_KEY;
-    if (!apiKey) return { ok: false as const, error: "Payment provider not configured." };
+    if (!apiKey) {
+      console.error("NESTLINK_API_KEY is missing in this deployment environment.");
+      return { ok: false as const, error: "Auto STK is not configured on this live deployment. Use the Till number or contact support." };
+    }
 
     const phone = normalizePhone(data.phone);
     if (!/^254(7|1)\d{8}$/.test(phone)) {
@@ -44,6 +47,7 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
         }),
       });
       const json: any = await res.json().catch(() => ({}));
+      if (!res.ok) console.error("Nestlink STK failed", { status: res.status, message: json?.msg || json?.message });
       if (res.ok && json?.status && json?.data?.ResponseCode === "0") {
         return {
           ok: true as const,
