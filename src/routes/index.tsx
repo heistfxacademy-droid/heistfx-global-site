@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
   Check, MapPin, Phone, Mail, Clock, MessageCircle, Star, Sparkles,
@@ -11,7 +12,8 @@ import dashImg from "@/assets/dashboard.jpg";
 import hoodieImg from "@/assets/hoodie.png";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
-import type { PlanKey } from "@/lib/payment-config";
+import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
+import { getUsdToKesRate } from "@/lib/rates.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -351,10 +353,21 @@ function About() {
 
 function Pricing() {
   const [open, setOpen] = useState<PlanKey | null>(null);
-  const plans: Array<{ key: PlanKey; name: string; desc: string; price: string; per: string; featured?: boolean; feats: string[] }> = [
-    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", price: "$77", per: "/month", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
-    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", price: "$199", per: "/3 months", featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
-    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", price: "$599", per: "one-time", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
+  const [usdToKes, setUsdToKes] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
+  const [rateSource, setRateSource] = useState<"live" | "fallback">("fallback");
+  const rateFn = useServerFn(getUsdToKesRate);
+
+  useEffect(() => {
+    rateFn().then((r) => {
+      setUsdToKes(r.rate);
+      setRateSource(r.source);
+    });
+  }, [rateFn]);
+
+  const plans: Array<{ key: PlanKey; name: string; desc: string; usd: number; price: string; per: string; featured?: boolean; feats: string[] }> = [
+    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", usd: PLANS.monthly.usd, price: `KES ${Math.round(PLANS.monthly.usd * usdToKes).toLocaleString()}`, per: PLANS.monthly.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
+    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", usd: PLANS.quarterly.usd, price: `KES ${Math.round(PLANS.quarterly.usd * usdToKes).toLocaleString()}`, per: PLANS.quarterly.per, featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
+    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", usd: PLANS.lifetime.usd, price: `KES ${Math.round(PLANS.lifetime.usd * usdToKes).toLocaleString()}`, per: PLANS.lifetime.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
   ];
   return (
     <section id="pricing" className="container mx-auto px-6 py-24">
@@ -372,6 +385,7 @@ function Pricing() {
               <span className="text-5xl font-bold text-gradient">{p.price}</span>
               <span className="text-muted-foreground">{p.per}</span>
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">${p.usd} converted at {rateSource === "live" ? "live" : "fallback"} USD/KES rate ({usdToKes.toFixed(2)})</p>
             <ul className="mt-6 space-y-3">
               {p.feats.map((f) => <li key={f} className="flex gap-2 text-sm"><Check className="w-4 h-4 text-primary mt-0.5 shrink-0" /> {f}</li>)}
             </ul>
