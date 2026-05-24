@@ -194,3 +194,12 @@ function Admin() {
     </div>
   );
 }
+
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <div className="bg-card border border-border rounded-xl p-4">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold uppercase tracking-wide">{icon} {label}</div>
+      <div className="mt-2 text-2xl font-bold">{value.toLocaleString()}</div>
+    </div>
+  );
+}
