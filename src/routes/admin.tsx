@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw } from "lucide-react";
+import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,
@@ -23,14 +23,30 @@ function Admin() {
   const [tab, setTab] = useState<"ea" | "merch">("ea");
   const [orders, setOrders] = useState<any[]>([]);
   const [merch, setMerch] = useState<any[]>([]);
+  const [stats, setStats] = useState({ totalVisits: 0, visits24h: 0, uniqueVisitors: 0, signups: 0, activeUsers24h: 0 });
 
   async function load() {
-    const [eaRes, mRes] = await Promise.all([
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [eaRes, mRes, vTotal, v24, vUniq, signupsRes, active24] = await Promise.all([
       supabase.from("orders").select("*").order("created_at", { ascending: false }),
       supabase.from("merch_orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("page_views").select("*", { count: "exact", head: true }),
+      supabase.from("page_views").select("*", { count: "exact", head: true }).gte("created_at", since24h),
+      supabase.from("page_views").select("session_id"),
+      supabase.from("profiles").select("*", { count: "exact", head: true }),
+      supabase.from("page_views").select("session_id").gte("created_at", since24h),
     ]);
     setOrders(eaRes.data || []);
     setMerch(mRes.data || []);
+    const uniqueAll = new Set((vUniq.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
+    const uniqueActive = new Set((active24.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
+    setStats({
+      totalVisits: vTotal.count || 0,
+      visits24h: v24.count || 0,
+      uniqueVisitors: uniqueAll,
+      signups: signupsRes.count || 0,
+      activeUsers24h: uniqueActive,
+    });
   }
 
   useEffect(() => {
@@ -93,6 +109,14 @@ function Admin() {
       </header>
 
       <main className="container mx-auto px-6 py-10">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+          <StatCard icon={<Eye className="w-4 h-4" />} label="Total visits" value={stats.totalVisits} />
+          <StatCard icon={<Activity className="w-4 h-4" />} label="Visits (24h)" value={stats.visits24h} />
+          <StatCard icon={<Users className="w-4 h-4" />} label="Unique visitors" value={stats.uniqueVisitors} />
+          <StatCard icon={<UserPlus className="w-4 h-4" />} label="Signups" value={stats.signups} />
+          <StatCard icon={<Activity className="w-4 h-4" />} label="Active (24h)" value={stats.activeUsers24h} />
+        </div>
+
         <div className="flex gap-2 mb-6">
           <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>EA Orders ({orders.length})</button>
           <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Merch Orders ({merch.length})</button>
