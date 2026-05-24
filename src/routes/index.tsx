@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
@@ -12,7 +12,6 @@ import hoodieImg from "@/assets/hoodie.png";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
-import { fetchUsdToKesRate } from "@/lib/rates";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -352,26 +351,17 @@ function About() {
 
 function Pricing() {
   const [open, setOpen] = useState<PlanKey | null>(null);
-  const [usdToKes, setUsdToKes] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
-  const [rateSource, setRateSource] = useState<"live" | "fallback">("fallback");
-
-  useEffect(() => {
-    fetchUsdToKesRate().then((r) => {
-      setUsdToKes(r.rate);
-      setRateSource(r.source);
-    });
-  }, []);
 
   const plans: Array<{ key: PlanKey; name: string; desc: string; usd: number; price: string; per: string; featured?: boolean; feats: string[] }> = [
-    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", usd: PLANS.monthly.usd, price: `KES ${Math.round(PLANS.monthly.usd * usdToKes).toLocaleString()}`, per: PLANS.monthly.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
-    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", usd: PLANS.quarterly.usd, price: `KES ${Math.round(PLANS.quarterly.usd * usdToKes).toLocaleString()}`, per: PLANS.quarterly.per, featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
-    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", usd: PLANS.lifetime.usd, price: `KES ${Math.round(PLANS.lifetime.usd * usdToKes).toLocaleString()}`, per: PLANS.lifetime.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
+    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", usd: PLANS.monthly.usd, price: `$${PLANS.monthly.usd}`, per: PLANS.monthly.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
+    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", usd: PLANS.quarterly.usd, price: `$${PLANS.quarterly.usd}`, per: PLANS.quarterly.per, featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
+    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", usd: PLANS.lifetime.usd, price: `$${PLANS.lifetime.usd}`, per: PLANS.lifetime.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
   ];
   return (
     <section id="pricing" className="container mx-auto px-6 py-24">
       <div className="text-center max-w-2xl mx-auto">
         <h2 className="text-4xl md:text-5xl font-bold">Simple, Transparent Pricing</h2>
-        <p className="mt-4 text-muted-foreground">Pay via M-Pesa STK Push or USDT (TRC20). Auto checkout — we deliver your EA after payment confirmation.</p>
+        <p className="mt-4 text-muted-foreground">Pay via M-Pesa STK Push or USDT (TRC20). Prices in USD — converted to KES live at checkout.</p>
       </div>
       <div className="mt-14 grid md:grid-cols-3 gap-6">
         {plans.map((p) => (
@@ -383,7 +373,7 @@ function Pricing() {
               <span className="text-5xl font-bold text-gradient">{p.price}</span>
               <span className="text-muted-foreground">{p.per}</span>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">${p.usd} converted at {rateSource === "live" ? "live" : "fallback"} USD/KES rate ({usdToKes.toFixed(2)})</p>
+            <p className="mt-2 text-xs text-muted-foreground">Converted to KES at live rate during M-Pesa checkout</p>
             <ul className="mt-6 space-y-3">
               {p.feats.map((f) => <li key={f} className="flex gap-2 text-sm"><Check className="w-4 h-4 text-primary mt-0.5 shrink-0" /> {f}</li>)}
             </ul>
