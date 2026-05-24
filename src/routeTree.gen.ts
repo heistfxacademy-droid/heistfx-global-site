@@ -13,6 +13,7 @@ import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicUsdKesRouteImport } from './routes/api.public.usd-kes'
 
 const MyOrdersRoute = MyOrdersRouteImport.update({
   id: '/my-orders',
@@ -34,18 +35,25 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicUsdKesRoute = ApiPublicUsdKesRouteImport.update({
+  id: '/api/public/usd-kes',
+  path: '/api/public/usd-kes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/my-orders': typeof MyOrdersRoute
+  '/api/public/usd-kes': typeof ApiPublicUsdKesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/my-orders': typeof MyOrdersRoute
+  '/api/public/usd-kes': typeof ApiPublicUsdKesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,20 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/login': typeof LoginRoute
   '/my-orders': typeof MyOrdersRoute
+  '/api/public/usd-kes': typeof ApiPublicUsdKesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/login' | '/my-orders'
+  fullPaths: '/' | '/admin' | '/login' | '/my-orders' | '/api/public/usd-kes'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/login' | '/my-orders'
-  id: '__root__' | '/' | '/admin' | '/login' | '/my-orders'
+  to: '/' | '/admin' | '/login' | '/my-orders' | '/api/public/usd-kes'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/my-orders'
+    | '/api/public/usd-kes'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +82,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   LoginRoute: typeof LoginRoute
   MyOrdersRoute: typeof MyOrdersRoute
+  ApiPublicUsdKesRoute: typeof ApiPublicUsdKesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +115,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/usd-kes': {
+      id: '/api/public/usd-kes'
+      path: '/api/public/usd-kes'
+      fullPath: '/api/public/usd-kes'
+      preLoaderRoute: typeof ApiPublicUsdKesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,7 +130,18 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   LoginRoute: LoginRoute,
   MyOrdersRoute: MyOrdersRoute,
+  ApiPublicUsdKesRoute: ApiPublicUsdKesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
