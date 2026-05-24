@@ -34,9 +34,9 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
     try {
       const r = await stkFn({ data: { phone: form.phone, amount: amountKes, reference: `EA-${planKey}-${Date.now().toString().slice(-6)}`, description: `Heistfx ${plan.name}` } });
       if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
-      else setStkMsg(r.error || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
+      else setStkMsg(r.error || "STK push failed. Use the Till number below, switch to USDT (TRC20), or contact support.");
     } catch (e: any) {
-      setStkMsg(e?.message || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
+      setStkMsg(e?.message || "STK push failed. Use the Till number below, switch to USDT (TRC20), or contact support.");
     } finally { setStkLoading(false); }
   }
 
@@ -167,7 +167,11 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                 {stkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
                 Send STK Push to {form.phone || "my phone"}
               </button>
-              {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
+              {stkMsg && (
+                <div className={`text-xs rounded-lg px-3 py-2 ${stkMsg.toLowerCase().includes("sent") ? "text-green-400 bg-green-400/10" : "text-amber-400 bg-amber-400/10 border border-amber-400/20"}`}>
+                  {stkMsg}
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">Approve the STK prompt on your phone, then enter the M-Pesa confirmation code below and submit.</p>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">M-Pesa confirmation code (optional)</label>
