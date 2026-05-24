@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
   Check, MapPin, Phone, Mail, Clock, MessageCircle, Star, Sparkles,
@@ -13,7 +12,7 @@ import hoodieImg from "@/assets/hoodie.png";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
-import { getUsdToKesRate } from "@/lib/rates.functions";
+import { fetchUsdToKesRate } from "@/lib/rates";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -355,14 +354,13 @@ function Pricing() {
   const [open, setOpen] = useState<PlanKey | null>(null);
   const [usdToKes, setUsdToKes] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
   const [rateSource, setRateSource] = useState<"live" | "fallback">("fallback");
-  const rateFn = useServerFn(getUsdToKesRate);
 
   useEffect(() => {
-    rateFn().then((r) => {
+    fetchUsdToKesRate().then((r) => {
       setUsdToKes(r.rate);
       setRateSource(r.source);
     });
-  }, [rateFn]);
+  }, []);
 
   const plans: Array<{ key: PlanKey; name: string; desc: string; usd: number; price: string; per: string; featured?: boolean; feats: string[] }> = [
     { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", usd: PLANS.monthly.usd, price: `KES ${Math.round(PLANS.monthly.usd * usdToKes).toLocaleString()}`, per: PLANS.monthly.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
