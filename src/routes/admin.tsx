@@ -20,9 +20,10 @@ function Admin() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
-  const [tab, setTab] = useState<"ea" | "merch">("ea");
+  const [tab, setTab] = useState<"ea" | "merch" | "signups">("ea");
   const [orders, setOrders] = useState<any[]>([]);
   const [merch, setMerch] = useState<any[]>([]);
+  const [signups, setSignups] = useState<any[]>([]);
   const [stats, setStats] = useState({ totalVisits: 0, visits24h: 0, uniqueVisitors: 0, signups: 0, activeUsers24h: 0 });
 
   async function load() {
@@ -33,18 +34,19 @@ function Admin() {
       supabase.from("page_views").select("*", { count: "exact", head: true }),
       supabase.from("page_views").select("*", { count: "exact", head: true }).gte("created_at", since24h),
       supabase.from("page_views").select("session_id"),
-      supabase.from("profiles").select("*", { count: "exact", head: true }),
+      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("page_views").select("session_id").gte("created_at", since24h),
     ]);
     setOrders(eaRes.data || []);
     setMerch(mRes.data || []);
+    setSignups(signupsRes.data || []);
     const uniqueAll = new Set((vUniq.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
     const uniqueActive = new Set((active24.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
     setStats({
       totalVisits: vTotal.count || 0,
       visits24h: v24.count || 0,
       uniqueVisitors: uniqueAll,
-      signups: signupsRes.count || 0,
+      signups: signupsRes.data?.length || 0,
       activeUsers24h: uniqueActive,
     });
   }
