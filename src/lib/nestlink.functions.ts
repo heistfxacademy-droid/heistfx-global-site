@@ -70,8 +70,12 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
           transaction_desc: `${data.description} (${data.reference})`.slice(0, 140),
         }),
       });
-      const json: any = await res.json().catch(() => ({}));
-      if (!res.ok) console.error("Nestlink STK failed", { status: res.status, message: json?.msg || json?.message });
+      const json = (await res.json().catch(() => ({}))) as NestlinkResponse;
+      if (!res.ok)
+        console.error("Nestlink STK failed", {
+          status: res.status,
+          message: json?.msg || json?.message,
+        });
       if (res.ok && json?.status && json?.data?.ResponseCode === "0") {
         return {
           ok: true as const,
@@ -84,7 +88,13 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
         ok: false as const,
         error: json?.msg || json?.data?.ResultDesc || `Payment failed (HTTP ${res.status}).`,
       };
-    } catch (e: any) {
-      return { ok: false as const, error: e?.message || "Network error reaching payment provider." };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Network error reaching payment provider.",
+      };
     }
   });
