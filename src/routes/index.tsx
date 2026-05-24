@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
@@ -12,7 +12,6 @@ import hoodieImg from "@/assets/hoodie.png";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
-import { fetchUsdToKesRate } from "@/lib/rates";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
