@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { sendNestlinkStk } from "@/lib/nestlink.functions";
-import { X, Copy, Upload, Phone, ExternalLink, CheckCircle2, Loader2 } from "lucide-react";
+import { X, Copy, Upload, Phone, CheckCircle2, Loader2 } from "lucide-react";
 
 type Method = "mpesa" | "usdt";
 
@@ -31,9 +31,9 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
     try {
       const r = await stkFn({ data: { phone: form.phone, amount: amountKes, reference: `EA-${planKey}-${Date.now().toString().slice(-6)}`, description: `Heistfx ${plan.name}` } });
       if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
-      else setStkMsg(r.error || "Could not auto-send. Use the payment link below.");
+      else setStkMsg(r.error || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
     } catch (e: any) {
-      setStkMsg(e?.message || "Could not auto-send. Use the payment link below.");
+      setStkMsg(e?.message || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
     } finally { setStkLoading(false); }
   }
 
@@ -159,10 +159,6 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                 Send STK Push to {form.phone || "my phone"}
               </button>
               {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
-              <a href={PAYMENT_CONFIG.nestlinkUrl} target="_blank" rel="noreferrer"
-                className="flex items-center justify-center gap-2 w-full rounded-xl border border-border py-2.5 text-sm font-semibold">
-                Or open Nestlink payment page <ExternalLink className="w-4 h-4" />
-              </a>
               <p className="text-xs text-muted-foreground">Approve the STK prompt on your phone, then enter the M-Pesa confirmation code below and submit.</p>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">M-Pesa confirmation code (optional)</label>

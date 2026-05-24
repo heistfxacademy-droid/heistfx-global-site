@@ -352,9 +352,9 @@ function About() {
 function Pricing() {
   const [open, setOpen] = useState<PlanKey | null>(null);
   const plans: Array<{ key: PlanKey; name: string; desc: string; price: string; per: string; featured?: boolean; feats: string[] }> = [
-    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", price: "$99", per: "/month", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
-    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", price: "$269", per: "/3 months", featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
-    { key: "yearly", name: "Yearly", desc: "Best value — biggest savings for serious traders", price: "$949", per: "/year", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "All updates included", "Free strategy guides"] },
+    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", price: "$77", per: "/month", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
+    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", price: "$199", per: "/3 months", featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
+    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", price: "$599", per: "one-time", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
   ];
   return (
     <section id="pricing" className="container mx-auto px-6 py-24">
