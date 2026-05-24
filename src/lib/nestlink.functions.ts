@@ -22,8 +22,9 @@ function normalizePhone(raw: string): string {
 
 function isSuccess(json: any, status: number): boolean {
   if (!json || status >= 400) return false;
+  if (json.status === true) return true;
   if (json.ResponseCode === "0" || json.data?.ResponseCode === "0") return true;
-  if (json.success === true || json.status === true || json.status === "success") return true;
+  if (json.success === true || json.status === "success") return true;
   if (json.CheckoutRequestID || json.checkout_request_id || json.data?.CheckoutRequestID) return true;
   if (json.MerchantRequestID || json.data?.MerchantRequestID) return true;
   if (json.response_code === "0" || json.response_code === 0) return true;
@@ -32,6 +33,7 @@ function isSuccess(json: any, status: number): boolean {
 
 function getSuccessMessage(json: any): string {
   return (
+    json?.msg ||
     json?.data?.ResultDesc ||
     json?.message ||
     json?.ResponseDescription ||
@@ -88,8 +90,7 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "Api-Key": apiKey,
-          Authorization: `Bearer ${apiKey}`,
+          "Api-secret": apiKey,
         },
         body: commonBody,
       },
@@ -98,18 +99,16 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "Api-Secret": apiKey,
-          Authorization: `Bearer ${apiKey}`,
+          "Api-secret": apiKey,
         },
-        body: { ...commonBody, load_response: true },
+        body: { ...commonBody, api_key: apiKey },
       },
       {
-        url: "https://api.nestlink.co.ke/runPrompt",
+        url: "https://api.nestlink.co.ke/api/stk/push",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "Api-Key": apiKey,
-          "Api-Secret": apiKey,
+          "Api-secret": apiKey,
           Authorization: `Bearer ${apiKey}`,
         },
         body: { ...commonBody, load_response: true },
