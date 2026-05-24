@@ -29,9 +29,6 @@ type NestlinkResponse = {
   };
 };
 
-declare const Netlify: { env?: { get?: (key: string) => string | undefined } } | undefined;
-declare const Deno: { env?: { get?: (key: string) => string | undefined } } | undefined;
-
 const NESTLINK_SECRET_NAMES = [
   "NESTLINK_API_KEY",
   "NESTLINK_API_SECRET",
@@ -43,12 +40,16 @@ const NESTLINK_SECRET_NAMES = [
 ] as const;
 
 function getRuntimeSecret(names: readonly string[]): string | undefined {
+  const runtime = globalThis as typeof globalThis & {
+    Netlify?: { env?: { get?: (key: string) => string | undefined } };
+    Deno?: { env?: { get?: (key: string) => string | undefined } };
+    process?: { env?: Record<string, string | undefined> };
+  };
   for (const name of names) {
     const value =
-      process.env[name] ||
-      globalThis.process?.env?.[name] ||
-      Netlify?.env?.get?.(name) ||
-      Deno?.env?.get?.(name);
+      runtime.process?.env?.[name] ||
+      runtime.Netlify?.env?.get?.(name) ||
+      runtime.Deno?.env?.get?.(name);
     if (typeof value === "string" && value.trim()) return value.trim();
   }
   return undefined;
