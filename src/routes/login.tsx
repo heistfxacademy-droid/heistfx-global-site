@@ -43,13 +43,7 @@ function LoginPage() {
       const { data: u } = await supabase.auth.getUser();
       if (u.user) {
         const adminResult = await adminFn({ data: { userId: u.user.id, email: u.user.email || "" } });
-        if (adminResult.isAdmin) {
-          navigate({ to: "/admin" });
-          return;
-        }
-        const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-        const isAdmin = roles?.some((r) => r.role === "admin");
-        navigate({ to: isAdmin ? "/admin" : "/my-orders" });
+        navigate({ to: adminResult.isAdmin ? "/admin" : "/my-orders" });
       }
     } catch (e: any) {
       setError(e.message || "Authentication failed");

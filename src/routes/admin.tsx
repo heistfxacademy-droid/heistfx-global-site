@@ -47,17 +47,8 @@ function Admin() {
       setEmail(u.user.email || "");
 
       const adminResult = await adminFn({ data: { userId: u.user.id, email: u.user.email || "" } });
-      if (adminResult.isAdmin) {
-        setIsAdmin(true);
-        await load();
-        setLoading(false);
-        return;
-      }
-
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-      const admin = roles?.some((r) => r.role === "admin") || false;
-      setIsAdmin(admin);
-      if (admin) await load();
+      setIsAdmin(adminResult.isAdmin);
+      if (adminResult.isAdmin) await load();
       setLoading(false);
     })();
   }, [navigate]);

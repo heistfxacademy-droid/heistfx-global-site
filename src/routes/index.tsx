@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
@@ -601,12 +601,38 @@ function LiveChart() {
     { label: "BTC/USD", sym: "BINANCE:BTCUSDT" },
   ];
   const [active, setActive] = useState(pairs[0]);
-  const containerId = "tradingview-advanced-chart";
+
+  return (
+    <section className="relative overflow-hidden border-y border-border">
+      <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover opacity-10" loading="lazy" width={1600} height={900} />
+      <div className="relative container mx-auto px-6 py-24">
+        <div className="text-center max-w-2xl mx-auto">
+          <span className="text-sm font-semibold text-primary uppercase tracking-wider">Live Market</span>
+          <h2 className="mt-3 text-4xl md:text-5xl font-bold">Real-time forex charts</h2>
+          <p className="mt-4 text-muted-foreground">Full TradingView charts with indicators, drawing tools, and real-time data. Analyze markets like a pro.</p>
+        </div>
+        <div className="mt-10 flex flex-wrap justify-center gap-2">
+          {pairs.map((p) => (
+            <button key={p.sym} onClick={() => setActive(p)}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${active.sym === p.sym ? "bg-primary text-primary-foreground border-primary" : "bg-surface border-border text-muted-foreground hover:text-foreground"}`}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-8 rounded-2xl overflow-hidden border border-border bg-card shadow-card">
+          <TradingViewWidget key={active.sym} symbol={active.sym} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TradingViewWidget({ symbol }: { symbol: string }) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const container = document.getElementById(containerId);
-    if (!container) return;
-    container.innerHTML = "";
+    const el = containerRef.current;
+    if (!el) return;
 
     const script = document.createElement("script");
     script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
@@ -614,7 +640,7 @@ function LiveChart() {
     script.async = true;
     script.innerHTML = JSON.stringify({
       autosize: true,
-      symbol: active.sym,
+      symbol,
       interval: "15",
       timezone: "Africa/Nairobi",
       theme: "dark",
@@ -636,38 +662,20 @@ function LiveChart() {
       details: true,
       hotlist: true,
     });
-    container.appendChild(script);
-  }, [active.sym]);
+    el.appendChild(script);
+
+    return () => { el.innerHTML = ""; };
+  }, [symbol]);
 
   return (
-    <section className="relative overflow-hidden border-y border-border">
-      <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover opacity-10" loading="lazy" width={1600} height={900} />
-      <div className="relative container mx-auto px-6 py-24">
-        <div className="text-center max-w-2xl mx-auto">
-          <span className="text-sm font-semibold text-primary uppercase tracking-wider">Live Market</span>
-          <h2 className="mt-3 text-4xl md:text-5xl font-bold">Real-time forex charts</h2>
-          <p className="mt-4 text-muted-foreground">Full TradingView charts with indicators, drawing tools, and real-time data. Analyze markets like a pro.</p>
-        </div>
-        <div className="mt-10 flex flex-wrap justify-center gap-2">
-          {pairs.map((p) => (
-            <button key={p.sym} onClick={() => setActive(p)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold border transition ${active.sym === p.sym ? "bg-primary text-primary-foreground border-primary" : "bg-surface border-border text-muted-foreground hover:text-foreground"}`}>
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <div className="mt-8 rounded-2xl overflow-hidden border border-border bg-card shadow-card">
-          <div className="tradingview-widget-container" style={{ height: 650, width: "100%" }}>
-            <div id={containerId} className="tradingview-widget-container__widget" style={{ height: "calc(100% - 32px)", width: "100%" }} />
-            <div className="tradingview-widget-copyright text-center py-1">
-              <a href="https://www.tradingview.com/" rel="noopener nofollow noreferrer" target="_blank" className="text-xs text-muted-foreground hover:text-primary">
-                Track all markets on TradingView
-              </a>
-            </div>
-          </div>
-        </div>
+    <div className="tradingview-widget-container" style={{ height: 650, width: "100%" }}>
+      <div ref={containerRef} className="tradingview-widget-container__widget" style={{ height: "calc(100% - 32px)", width: "100%" }} />
+      <div className="tradingview-widget-copyright text-center py-1">
+        <a href="https://www.tradingview.com/" rel="noopener nofollow noreferrer" target="_blank" className="text-xs text-muted-foreground hover:text-primary">
+          Track all markets on TradingView
+        </a>
       </div>
-    </section>
+    </div>
   );
 }
 
