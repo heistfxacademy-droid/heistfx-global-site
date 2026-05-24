@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { ensureAdminRole } from "@/lib/admin.functions";
 import { Bot, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
@@ -16,6 +18,7 @@ function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const adminFn = useServerFn(ensureAdminRole);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -37,9 +40,13 @@ function LoginPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      // Check role to route
       const { data: u } = await supabase.auth.getUser();
       if (u.user) {
+        const adminResult = await adminFn({ data: { userId: u.user.id, email: u.user.email || "" } });
+        if (adminResult.isAdmin) {
+          navigate({ to: "/admin" });
+          return;
+        }
         const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
         const isAdmin = roles?.some((r) => r.role === "admin");
         navigate({ to: isAdmin ? "/admin" : "/my-orders" });

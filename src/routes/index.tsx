@@ -601,7 +601,44 @@ function LiveChart() {
     { label: "BTC/USD", sym: "BINANCE:BTCUSDT" },
   ];
   const [active, setActive] = useState(pairs[0]);
-  const url = `https://s.tradingview.com/widgetembed/?frameElementId=tv-chart&symbol=${encodeURIComponent(active.sym)}&interval=15&theme=dark&style=1&locale=en&toolbar_bg=%230f172a&hide_side_toolbar=1&allow_symbol_change=0&save_image=0`;
+  const containerId = "tradingview-advanced-chart";
+
+  useEffect(() => {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = "";
+
+    const script = document.createElement("script");
+    script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+    script.type = "text/javascript";
+    script.async = true;
+    script.innerHTML = JSON.stringify({
+      autosize: true,
+      symbol: active.sym,
+      interval: "15",
+      timezone: "Africa/Nairobi",
+      theme: "dark",
+      style: "1",
+      locale: "en",
+      allow_symbol_change: true,
+      support_host: "https://www.tradingview.com",
+      enable_publishing: false,
+      hide_top_toolbar: false,
+      hide_legend: false,
+      save_image: true,
+      calendar: false,
+      hide_volume: false,
+      studies: ["STD;RSI", "STD;MACD"],
+      show_popup_button: true,
+      popup_width: "1000",
+      popup_height: "650",
+      withdateranges: true,
+      details: true,
+      hotlist: true,
+    });
+    container.appendChild(script);
+  }, [active.sym]);
+
   return (
     <section className="relative overflow-hidden border-y border-border">
       <img src={heroImg} alt="" className="absolute inset-0 w-full h-full object-cover opacity-10" loading="lazy" width={1600} height={900} />
@@ -609,7 +646,7 @@ function LiveChart() {
         <div className="text-center max-w-2xl mx-auto">
           <span className="text-sm font-semibold text-primary uppercase tracking-wider">Live Market</span>
           <h2 className="mt-3 text-4xl md:text-5xl font-bold">Real-time forex charts</h2>
-          <p className="mt-4 text-muted-foreground">See exactly what Heistfx Turbo Pro is analyzing — live price action streamed from global markets.</p>
+          <p className="mt-4 text-muted-foreground">Full TradingView charts with indicators, drawing tools, and real-time data. Analyze markets like a pro.</p>
         </div>
         <div className="mt-10 flex flex-wrap justify-center gap-2">
           {pairs.map((p) => (
@@ -620,8 +657,14 @@ function LiveChart() {
           ))}
         </div>
         <div className="mt-8 rounded-2xl overflow-hidden border border-border bg-card shadow-card">
-          <iframe key={active.sym} title={`${active.label} live chart`} src={url}
-            className="w-full" style={{ height: 560, border: 0 }} loading="lazy" allow="fullscreen" />
+          <div className="tradingview-widget-container" style={{ height: 650, width: "100%" }}>
+            <div id={containerId} className="tradingview-widget-container__widget" style={{ height: "calc(100% - 32px)", width: "100%" }} />
+            <div className="tradingview-widget-copyright text-center py-1">
+              <a href="https://www.tradingview.com/" rel="noopener nofollow noreferrer" target="_blank" className="text-xs text-muted-foreground hover:text-primary">
+                Track all markets on TradingView
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </section>

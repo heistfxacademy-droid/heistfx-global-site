@@ -3,13 +3,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { sendNestlinkStk } from "@/lib/nestlink.functions";
+import { getExchangeRate } from "@/lib/exchange-rate.functions";
 import { X, Copy, Upload, Phone, CheckCircle2, Loader2 } from "lucide-react";
 
 type Method = "mpesa" | "usdt";
 
 export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose: () => void }) {
   const plan = PLANS[planKey];
-  const amountKes = Math.round(plan.usd * PAYMENT_CONFIG.usdToKes);
 
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -22,7 +22,12 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const [error, setError] = useState("");
   const [stkLoading, setStkLoading] = useState(false);
   const [stkMsg, setStkMsg] = useState("");
+  const [exchangeRate, setExchangeRate] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
+  const [rateIsLive, setRateIsLive] = useState(false);
   const stkFn = useServerFn(sendNestlinkStk);
+  const rateFn = useServerFn(getExchangeRate);
+
+  const amountKes = Math.round(plan.usd * exchangeRate);
 
   async function triggerStk() {
     setStkMsg(""); setError("");
@@ -45,6 +50,10 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       }
       setCheckingAuth(false);
     });
+    rateFn().then((r) => {
+      setExchangeRate(r.rate);
+      setRateIsLive(r.live);
+    }).catch(() => {});
   }, []);
 
   if (checkingAuth) return <Backdrop onClose={onClose}><div className="p-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div></Backdrop>;
@@ -149,6 +158,10 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
             <div className="space-y-3 text-sm">
               <div className="rounded-xl border border-border bg-surface-2 p-4 space-y-2">
                 <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><strong>KES {amountKes.toLocaleString()}</strong></div>
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Rate: 1 USD = {exchangeRate.toFixed(2)} KES</span>
+                  {rateIsLive && <span className="text-green-400">Live rate</span>}
+                </div>
                 <div className="flex justify-between items-center"><span className="text-muted-foreground">M-Pesa Till</span>
                   <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>
                 </div>
