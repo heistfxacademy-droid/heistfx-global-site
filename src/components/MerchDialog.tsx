@@ -75,7 +75,7 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
             {[
               { k: "full_name", label: "Full name", ph: "Your name" },
               { k: "email", label: "Email", ph: "you@example.com", type: "email" },
-              { k: "phone", label: "Phone", ph: "07XXXXXXXX", type: "tel" },
+              { k: "phone", label: "Phone (M-Pesa)", ph: "07XX or 01XX", type: "tel" },
               { k: "address", label: "Delivery address", ph: "Town, area, landmark" },
             ].map((f) => (
               <div key={f.k}>

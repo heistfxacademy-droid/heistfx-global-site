@@ -133,7 +133,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
           {[
             { k: "full_name", label: "Full name", ph: "John Doe" },
             { k: "email", label: "Email", ph: "you@example.com", type: "email" },
-            { k: "phone", label: "Phone (M-Pesa number)", ph: "07XXXXXXXX", type: "tel" },
+            { k: "phone", label: "Phone (M-Pesa number)", ph: "07XX or 01XX", type: "tel" },
             { k: "mt5_account", label: "MT5 account number", ph: "e.g. 87654321" },
           ].map((f) => (
             <div key={f.k}>
