@@ -1,6 +1,5 @@
 export const PAYMENT_CONFIG = {
   mpesaTill: "5686037",
-  nestlinkUrl: "https://me.nestlink.co.ke/Heistglobal",
   trc20Wallet: "TQfuHx4qqFU97dPfjXRpKEQnmA81PNwCvb",
   whatsapp: "https://wa.me/254114554733",
   telegram: "https://t.me/Heistfxacademy",
@@ -13,9 +12,9 @@ export const PAYMENT_CONFIG = {
 };
 
 export const PLANS = {
-  monthly: { name: "Monthly", usd: 99, per: "/month" },
-  quarterly: { name: "Quarterly", usd: 269, per: "/3 months" },
-  yearly: { name: "Yearly", usd: 949, per: "/year" },
+  monthly: { name: "Monthly", usd: 77, per: "/month" },
+  quarterly: { name: "Quarterly", usd: 199, per: "/3 months" },
+  lifetime: { name: "Lifetime", usd: 599, per: "one-time" },
 } as const;
 
 export type PlanKey = keyof typeof PLANS;
