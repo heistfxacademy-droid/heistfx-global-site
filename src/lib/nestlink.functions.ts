@@ -20,9 +20,9 @@ function normalizePhone(raw: string): string {
 export const sendNestlinkStk = createServerFn({ method: "POST" })
   .inputValidator((data) => Input.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.NESTLINK_API_KEY;
+    const apiKey = process.env.NESTLINK_API_KEY || process.env.NESTLINK_API_SECRET || process.env.NESTLINK_SECRET;
     if (!apiKey) {
-      console.error("NESTLINK_API_KEY is missing in this deployment environment.");
+      console.error("Nestlink API secret is missing in this deployment environment. Set NESTLINK_API_KEY in Netlify.");
       return { ok: false as const, error: "Auto STK is not configured on this live deployment. Use the Till number or contact support." };
     }
 
