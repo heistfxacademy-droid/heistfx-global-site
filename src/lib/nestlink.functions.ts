@@ -29,21 +29,44 @@ type NestlinkResponse = {
   };
 };
 
+const NESTLINK_SECRET_NAMES = [
+  "NESTLINK_API_KEY",
+  "NESTLINK_API_SECRET",
+  "NESTLINK_SECRET",
+  "NESTLINK_SECRET_KEY",
+  "NESTLINK_API_TOKEN",
+  "NESTLINK_TOKEN",
+  "NESTLINK_API_SECRET_KEY",
+] as const;
+
+function getRuntimeSecret(names: readonly string[]): string | undefined {
+  const runtime = globalThis as typeof globalThis & {
+    Netlify?: { env?: { get?: (key: string) => string | undefined } };
+    Deno?: { env?: { get?: (key: string) => string | undefined } };
+    process?: { env?: Record<string, string | undefined> };
+  };
+  for (const name of names) {
+    const value =
+      runtime.process?.env?.[name] ||
+      runtime.Netlify?.env?.get?.(name) ||
+      runtime.Deno?.env?.get?.(name);
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return undefined;
+}
+
 export const sendNestlinkStk = createServerFn({ method: "POST" })
   .inputValidator((data) => Input.parse(data))
   .handler(async ({ data }) => {
-    const apiKey =
-      process.env.NESTLINK_API_KEY ||
-      process.env.NESTLINK_API_SECRET ||
-      process.env.NESTLINK_SECRET;
+    const apiKey = getRuntimeSecret(NESTLINK_SECRET_NAMES);
     if (!apiKey) {
       console.error(
-        "Nestlink API secret is missing in this deployment environment. Set NESTLINK_API_KEY in Netlify.",
+        `Nestlink API secret is missing in this deployment environment. Set one of: ${NESTLINK_SECRET_NAMES.join(", ")}.`,
       );
       return {
         ok: false as const,
         error:
-          "Auto STK is not configured on this live deployment. Use the Till number or contact support.",
+          "Auto STK is not configured on this live deployment. Add NESTLINK_API_KEY in Netlify environment variables, then redeploy.",
       };
     }
 
