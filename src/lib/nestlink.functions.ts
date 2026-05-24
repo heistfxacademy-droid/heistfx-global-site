@@ -17,18 +17,42 @@ function normalizePhone(raw: string): string {
   return digits;
 }
 
+type NestlinkResponse = {
+  status?: boolean;
+  msg?: string;
+  message?: string;
+  data?: {
+    ResponseCode?: string;
+    ResultDesc?: string;
+    CheckoutRequestID?: string;
+    MpesaRef?: string;
+  };
+};
+
 export const sendNestlinkStk = createServerFn({ method: "POST" })
   .inputValidator((data) => Input.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.NESTLINK_API_KEY || process.env.NESTLINK_API_SECRET || process.env.NESTLINK_SECRET;
+    const apiKey =
+      process.env.NESTLINK_API_KEY ||
+      process.env.NESTLINK_API_SECRET ||
+      process.env.NESTLINK_SECRET;
     if (!apiKey) {
-      console.error("Nestlink API secret is missing in this deployment environment. Set NESTLINK_API_KEY in Netlify.");
-      return { ok: false as const, error: "Auto STK is not configured on this live deployment. Use the Till number or contact support." };
+      console.error(
+        "Nestlink API secret is missing in this deployment environment. Set NESTLINK_API_KEY in Netlify.",
+      );
+      return {
+        ok: false as const,
+        error:
+          "Auto STK is not configured on this live deployment. Use the Till number or contact support.",
+      };
     }
 
     const phone = normalizePhone(data.phone);
     if (!/^254(7|1)\d{8}$/.test(phone)) {
-      return { ok: false as const, error: "Invalid Safaricom number. Use 07XXXXXXXX or 01XXXXXXXX." };
+      return {
+        ok: false as const,
+        error: "Invalid Safaricom number. Use 07XXXXXXXX or 01XXXXXXXX.",
+      };
     }
 
     try {
