@@ -91,10 +91,7 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
     } catch (error) {
       return {
         ok: false as const,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Network error reaching payment provider.",
+        error: error instanceof Error ? error.message : "Network error reaching payment provider.",
       };
     }
   });
