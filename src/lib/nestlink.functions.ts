@@ -66,7 +66,7 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
       return {
         ok: false as const,
         error:
-          "Auto STK is not configured on this live deployment. Add NESTLINK_API_KEY in Netlify environment variables, then redeploy.",
+          "STK push is temporarily unavailable. Please use other available methods or contact support.",
       };
     }
 
@@ -109,12 +109,12 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
       }
       return {
         ok: false as const,
-        error: json?.msg || json?.data?.ResultDesc || `Payment failed (HTTP ${res.status}).`,
+        error: json?.data?.ResultDesc || "STK push failed. Please use other available methods or contact support.",
       };
     } catch (error) {
       return {
         ok: false as const,
-        error: error instanceof Error ? error.message : "Network error reaching payment provider.",
+        error: "STK push failed. Please use other available methods or contact support.",
       };
     }
   });

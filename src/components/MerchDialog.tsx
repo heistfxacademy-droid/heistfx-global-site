@@ -26,8 +26,8 @@ export function MerchDialog({ onClose }: { onClose: () => void }) {
     try {
       const r = await stkFn({ data: { phone: form.phone, amount: PRICE_KES, reference: `MERCH-${Date.now().toString().slice(-6)}`, description: `Heistglobal Hoodie ${form.size}` } });
       if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
-      else setStkMsg(r.error || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
-    } catch (e: any) { setStkMsg(e?.message || "Could not auto-send. Pay to the Till number or use USDT (TRC20)."); }
+      else setStkMsg(r.error || "Could not auto-send. Please use other available methods or contact support.");
+    } catch (e: any) { setStkMsg(e?.message || "Could not auto-send. Please use other available methods or contact support."); }
     finally { setStkLoading(false); }
   }
 
