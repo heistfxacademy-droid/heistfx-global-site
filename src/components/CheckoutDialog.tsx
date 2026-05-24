@@ -3,14 +3,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { sendNestlinkStk } from "@/lib/nestlink.functions";
+import { getUsdToKesRate } from "@/lib/rates.functions";
 import { X, Copy, Upload, Phone, CheckCircle2, Loader2 } from "lucide-react";
 
 type Method = "mpesa" | "usdt";
 
 export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose: () => void }) {
   const plan = PLANS[planKey];
-  const amountKes = Math.round(plan.usd * PAYMENT_CONFIG.usdToKes);
 
+  const [usdToKes, setUsdToKes] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
+  const [rateSource, setRateSource] = useState<"live" | "fallback">("fallback");
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [step, setStep] = useState<"details" | "pay" | "done">("details");
@@ -23,6 +25,8 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const [stkLoading, setStkLoading] = useState(false);
   const [stkMsg, setStkMsg] = useState("");
   const stkFn = useServerFn(sendNestlinkStk);
+  const rateFn = useServerFn(getUsdToKesRate);
+  const amountKes = Math.round(plan.usd * usdToKes);
 
   async function triggerStk() {
     setStkMsg(""); setError("");
@@ -38,6 +42,10 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   }
 
   useEffect(() => {
+    rateFn().then((r) => {
+      setUsdToKes(r.rate);
+      setRateSource(r.source);
+    });
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         setUser({ id: data.user.id, email: data.user.email || "" });
@@ -45,7 +53,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       }
       setCheckingAuth(false);
     });
-  }, []);
+  }, [rateFn]);
 
   if (checkingAuth) return <Backdrop onClose={onClose}><div className="p-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div></Backdrop>;
 
@@ -103,7 +111,8 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div>
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Checkout</div>
-          <div className="font-bold text-lg">{plan.name} — ${plan.usd}{plan.per}</div>
+          <div className="font-bold text-lg">{plan.name} — KES {amountKes.toLocaleString()}{plan.per}</div>
+          <div className="text-xs text-muted-foreground">${plan.usd} at {rateSource === "live" ? "live" : "fallback"} USD/KES rate</div>
         </div>
         <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
       </div>
@@ -149,6 +158,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
             <div className="space-y-3 text-sm">
               <div className="rounded-xl border border-border bg-surface-2 p-4 space-y-2">
                 <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><strong>KES {amountKes.toLocaleString()}</strong></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span>1 USD = KES {usdToKes.toFixed(2)}</span></div>
                 <div className="flex justify-between items-center"><span className="text-muted-foreground">M-Pesa Till</span>
                   <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>
                 </div>
