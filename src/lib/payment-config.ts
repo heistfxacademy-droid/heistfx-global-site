@@ -8,7 +8,7 @@ export const PAYMENT_CONFIG = {
   youtube: "https://youtube.com/@heistglobal",
   justmarkets: "https://one.justmarkets.link/a/6va750r2sz",
   email: "heistfxacademy@gmail.com",
-  usdToKes: 135,
+  fallbackUsdToKes: 135,
 };
 
 export const PLANS = {
