@@ -128,9 +128,10 @@ function Admin() {
           <StatCard icon={<Activity className="w-4 h-4" />} label="Active (24h)" value={stats.activeUsers24h} />
         </div>
 
-        <div className="flex gap-2 mb-6">
+        <div className="flex gap-2 mb-6 flex-wrap">
           <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>EA Orders ({orders.length})</button>
           <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Merch Orders ({merch.length})</button>
+          <button onClick={() => setTab("managed")} className={`rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1.5 ${tab === "managed" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}><Briefcase className="w-3.5 h-3.5" /> Managed Accounts ({managed.length})</button>
           <button onClick={() => setTab("signups")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "signups" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Signups ({signups.length})</button>
         </div>
 
