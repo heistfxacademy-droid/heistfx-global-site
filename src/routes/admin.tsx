@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity } from "lucide-react";
+import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity, Eye as EyeIcon, Briefcase } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,
@@ -20,17 +20,20 @@ function Admin() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
-  const [tab, setTab] = useState<"ea" | "merch" | "signups">("ea");
+  const [tab, setTab] = useState<"ea" | "merch" | "managed" | "signups">("ea");
   const [orders, setOrders] = useState<any[]>([]);
   const [merch, setMerch] = useState<any[]>([]);
+  const [managed, setManaged] = useState<any[]>([]);
   const [signups, setSignups] = useState<any[]>([]);
   const [stats, setStats] = useState({ totalVisits: 0, visits24h: 0, uniqueVisitors: 0, signups: 0, activeUsers24h: 0 });
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 
   async function load() {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const [eaRes, mRes, vTotal, v24, vUniq, signupsRes, active24] = await Promise.all([
+    const [eaRes, mRes, mgmtRes, vTotal, v24, vUniq, signupsRes, active24] = await Promise.all([
       supabase.from("orders").select("*").order("created_at", { ascending: false }),
       supabase.from("merch_orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("managed_accounts").select("*").order("created_at", { ascending: false }),
       supabase.from("page_views").select("*", { count: "exact", head: true }),
       supabase.from("page_views").select("*", { count: "exact", head: true }).gte("created_at", since24h),
       supabase.from("page_views").select("session_id"),
@@ -39,6 +42,7 @@ function Admin() {
     ]);
     setOrders(eaRes.data || []);
     setMerch(mRes.data || []);
+    setManaged(mgmtRes.data || []);
     setSignups(signupsRes.data || []);
     const uniqueAll = new Set((vUniq.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
     const uniqueActive = new Set((active24.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
