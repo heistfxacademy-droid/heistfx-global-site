@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { ensureAdminRole } from "@/lib/admin.functions";
 import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity, Eye as EyeIcon, Briefcase } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
