@@ -632,7 +632,7 @@ function LiveChart() {
 }
 
 function TradingViewWidget({ symbol }: { symbol: string }) {
-  const containerRef = React.useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = containerRef.current;
