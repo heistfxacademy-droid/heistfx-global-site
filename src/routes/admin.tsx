@@ -202,6 +202,52 @@ function Admin() {
               </div>
             ))}
           </div>
+        ) : tab === "managed" ? (
+          <div className="space-y-3">
+            {managed.length === 0 && <p className="text-muted-foreground text-center py-10">No managed-account requests yet.</p>}
+            {managed.map((m) => {
+              const show = !!revealed[m.id];
+              return (
+                <div key={m.id} className="bg-card border border-border rounded-xl p-5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold">{m.full_name}</span>
+                    <span className="text-primary font-bold">${m.service_fee_usd} fee</span>
+                    <span className="text-xs text-muted-foreground">Deposit ${Number(m.initial_deposit_usd).toLocaleString()}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${STATUS_COLORS[m.status] || ""}`}>{m.status}</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-2 uppercase">{m.payment_method}</span>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1 mt-3 text-sm">
+                    <div><span className="text-muted-foreground">Email:</span> {m.email}</div>
+                    <div><span className="text-muted-foreground">Phone:</span> {m.phone}</div>
+                    <div><span className="text-muted-foreground">Broker:</span> {m.broker}</div>
+                    <div><span className="text-muted-foreground">MT5 login:</span> <span className="font-mono">{m.mt5_account}</span></div>
+                    <div><span className="text-muted-foreground">Server:</span> <span className="font-mono">{m.mt5_server}</span></div>
+                    <div><span className="text-muted-foreground">Date:</span> {new Date(m.created_at).toLocaleString()}</div>
+                    <div className="md:col-span-3 flex items-center gap-2">
+                      <span className="text-muted-foreground">Password:</span>
+                      <span className="font-mono">{show ? m.mt5_password : "••••••••"}</span>
+                      <button onClick={() => setRevealed((r) => ({ ...r, [m.id]: !r[m.id] }))} className="text-xs text-primary inline-flex items-center gap-1"><EyeIcon className="w-3.5 h-3.5" /> {show ? "Hide" : "Reveal"}</button>
+                      {show && <button onClick={() => navigator.clipboard.writeText(m.mt5_password)} className="text-xs text-muted-foreground underline">Copy</button>}
+                    </div>
+                    {m.payment_ref && <div className="md:col-span-3"><span className="text-muted-foreground">Payment ref:</span> <span className="font-mono">{m.payment_ref}</span></div>}
+                    {m.approved_at && <div className="md:col-span-3 text-xs text-green-400">✓ Approved {new Date(m.approved_at).toLocaleString()}</div>}
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
+                    {m.proof_url && <button onClick={() => viewProof(m.proof_url)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> View proof</button>}
+                    {m.status !== "paid" && m.status !== "active" && (
+                      <button onClick={() => updateManaged(m.id, { status: "paid" })} className="rounded-lg bg-blue-500/20 text-blue-300 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Confirm payment</button>
+                    )}
+                    {m.status !== "active" && (
+                      <button onClick={() => updateManaged(m.id, { status: "active", approved_at: new Date().toISOString() })} className="rounded-lg bg-green-500/20 text-green-300 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><Send className="w-3.5 h-3.5" /> Approve & start trading</button>
+                    )}
+                    {m.status !== "rejected" && (
+                      <button onClick={() => { if (confirm("Reject this request?")) updateManaged(m.id, { status: "rejected" }); }} className="rounded-lg bg-red-500/20 text-red-300 px-3 py-1.5 text-xs font-semibold">Reject</button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         ) : (
           <div className="space-y-3">
             {signups.length === 0 && <p className="text-muted-foreground text-center py-10">No signups yet.</p>}
