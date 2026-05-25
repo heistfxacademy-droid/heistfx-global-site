@@ -159,8 +159,8 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
               <div className="rounded-xl border border-border bg-surface-2 p-4 space-y-2">
                 <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><strong>KES {amountKes.toLocaleString()}</strong></div>
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Rate: 1 USD = {exchangeRate.toFixed(2)} KES</span>
-                  {rateIsLive && <span className="text-green-400">Live rate</span>}
+                  <span>Rate source</span>
+                  {rateSource === "live" && <span className="text-green-400">Live rate</span>}
                 </div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span>1 USD = KES {usdToKes.toFixed(2)}</span></div>
                 <div className="flex justify-between items-center"><span className="text-muted-foreground">M-Pesa Till</span>
