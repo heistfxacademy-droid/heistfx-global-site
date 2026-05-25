@@ -66,7 +66,7 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
       return {
         ok: false as const,
         error:
-          "STK push is temporarily unavailable. Please use other available methods or contact support.",
+          "Auto STK is not configured on this live deployment. Use the Till number, pay via USDT (TRC20), or contact support.",
       };
     }
 
@@ -109,12 +109,12 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
       }
       return {
         ok: false as const,
-        error: json?.data?.ResultDesc || "STK push failed. Please use other available methods or contact support.",
+        error: json?.msg || json?.data?.ResultDesc || `Payment failed (HTTP ${res.status}). Use the Till number, pay via USDT (TRC20), or contact support.`,
       };
     } catch (error) {
       return {
         ok: false as const,
-        error: "STK push failed. Please use other available methods or contact support.",
+        error: error instanceof Error ? `${error.message}. Use the Till number, pay via USDT (TRC20), or contact support.` : "Network error reaching payment provider. Use the Till number, pay via USDT (TRC20), or contact support.",
       };
     }
   });

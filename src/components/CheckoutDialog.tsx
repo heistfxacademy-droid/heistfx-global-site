@@ -34,9 +34,9 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
     try {
       const r = await stkFn({ data: { phone: form.phone, amount: amountKes, reference: `EA-${planKey}-${Date.now().toString().slice(-6)}`, description: `Heistfx ${plan.name}` } });
       if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
-      else setStkMsg(r.error || "Could not auto-send. Please use other available methods or contact support.");
+      else setStkMsg(r.error || "STK push failed. Use the Till number below, switch to USDT (TRC20), or contact support.");
     } catch (e: any) {
-      setStkMsg(e?.message || "Could not auto-send. Please use other available methods or contact support.");
+      setStkMsg(e?.message || "STK push failed. Use the Till number below, switch to USDT (TRC20), or contact support.");
     } finally { setStkLoading(false); }
   }
 
@@ -88,7 +88,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
         amount_usd: plan.usd,
         amount_kes: amountKes,
         payment_method: method,
-        mpesa_phone: method === "mpesa" ? form.phone : null,
+        mpesa_phone: form.phone,
         mt5_account: form.mt5_account,
         full_name: form.full_name,
         email: form.email,
@@ -167,7 +167,11 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                 {stkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
                 Send STK Push to {form.phone || "my phone"}
               </button>
-              {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
+              {stkMsg && (
+                <div className={`text-xs rounded-lg px-3 py-2 ${stkMsg.toLowerCase().includes("sent") ? "text-green-400 bg-green-400/10" : "text-amber-400 bg-amber-400/10 border border-amber-400/20"}`}>
+                  {stkMsg}
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">Approve the STK prompt on your phone, then enter the M-Pesa confirmation code below and submit.</p>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">M-Pesa confirmation code (optional)</label>
@@ -184,6 +188,11 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">Send the exact USDT amount on the TRON (TRC20) network only. Wrong network = lost funds.</p>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Phone number (for contact)</label>
+                <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="07XXXXXXXX"
+                  className="mt-1 w-full rounded-lg bg-surface-2 border border-border px-3 py-2.5 text-sm focus:outline-none focus:border-primary" />
+              </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Transaction hash</label>
                 <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="TRC20 tx hash"
