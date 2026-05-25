@@ -11,6 +11,7 @@ import dashImg from "@/assets/dashboard.jpg";
 import hoodieImg from "@/assets/hoodie.png";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
+import { AccountManagementDialog } from "@/components/AccountManagementDialog";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ function Nav() {
           <a href="#features" className="hover:text-foreground">Features</a>
           <a href="#how" className="hover:text-foreground">How It Works</a>
           <a href="#pricing" className="hover:text-foreground">Pricing</a>
+          <a href="#managed" className="hover:text-foreground">Managed Accounts</a>
           <a href="#merch" className="hover:text-foreground">Merch</a>
           <a href="#install" className="hover:text-foreground">Install Guide</a>
           <a href="#about" className="hover:text-foreground">About</a>
