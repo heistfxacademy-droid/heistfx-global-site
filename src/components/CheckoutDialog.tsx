@@ -53,10 +53,6 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       }
       setCheckingAuth(false);
     });
-    rateFn().then((r) => {
-      setExchangeRate(r.rate);
-      setRateIsLive(r.live);
-    }).catch(() => {});
   }, []);
 
   if (checkingAuth) return <Backdrop onClose={onClose}><div className="p-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div></Backdrop>;
