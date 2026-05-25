@@ -83,6 +83,11 @@ function Admin() {
     if (error) { alert(error.message); return; }
     await load();
   }
+  async function updateManaged(id: string, patch: any) {
+    const { error } = await supabase.from("managed_accounts").update(patch).eq("id", id);
+    if (error) { alert(error.message); return; }
+    await load();
+  }
 
   async function signOut() { await supabase.auth.signOut(); navigate({ to: "/" }); }
 
