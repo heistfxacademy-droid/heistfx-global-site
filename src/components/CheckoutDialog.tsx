@@ -24,7 +24,12 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const [error, setError] = useState("");
   const [stkLoading, setStkLoading] = useState(false);
   const [stkMsg, setStkMsg] = useState("");
+  const [exchangeRate, setExchangeRate] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
+  const [rateIsLive, setRateIsLive] = useState(false);
   const stkFn = useServerFn(sendNestlinkStk);
+  const rateFn = useServerFn(getExchangeRate);
+
+  const amountKes = Math.round(plan.usd * exchangeRate);
   const amountKes = Math.round(plan.usd * usdToKes);
 
   async function triggerStk() {
@@ -52,6 +57,10 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       }
       setCheckingAuth(false);
     });
+    rateFn().then((r) => {
+      setExchangeRate(r.rate);
+      setRateIsLive(r.live);
+    }).catch(() => {});
   }, []);
 
   if (checkingAuth) return <Backdrop onClose={onClose}><div className="p-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /></div></Backdrop>;
@@ -132,7 +141,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
           {[
             { k: "full_name", label: "Full name", ph: "John Doe" },
             { k: "email", label: "Email", ph: "you@example.com", type: "email" },
-            { k: "phone", label: "Phone (M-Pesa number)", ph: "07XXXXXXXX", type: "tel" },
+            { k: "phone", label: "Phone (M-Pesa number)", ph: "07XX or 01XX", type: "tel" },
             { k: "mt5_account", label: "MT5 account number", ph: "e.g. 87654321" },
           ].map((f) => (
             <div key={f.k}>
@@ -157,6 +166,10 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
             <div className="space-y-3 text-sm">
               <div className="rounded-xl border border-border bg-surface-2 p-4 space-y-2">
                 <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><strong>KES {amountKes.toLocaleString()}</strong></div>
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Rate: 1 USD = {exchangeRate.toFixed(2)} KES</span>
+                  {rateIsLive && <span className="text-green-400">Live rate</span>}
+                </div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span>1 USD = KES {usdToKes.toFixed(2)}</span></div>
                 <div className="flex justify-between items-center"><span className="text-muted-foreground">M-Pesa Till</span>
                   <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>

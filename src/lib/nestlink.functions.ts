@@ -8,10 +8,13 @@ const Input = z.object({
   description: z.string().min(1).max(140),
 });
 
-// Accepts 07XXXXXXXX, 01XXXXXXXX, +2547…, 2547…, 2541… → 2547XXXXXXXX / 2541XXXXXXXX
 function normalizePhone(raw: string): string {
   const digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("254")) return digits;
+  if (digits.startsWith("254") && digits.length === 12) return digits;
+  if (digits.startsWith("0") && digits.length === 10) return "254" + digits.slice(1);
+  if ((digits.startsWith("7") || digits.startsWith("1")) && digits.length === 9)
+    return "254" + digits;
+  if (digits.startsWith("254")) return digits.slice(0, 12);
   if (digits.startsWith("0")) return "254" + digits.slice(1);
   if (digits.startsWith("7") || digits.startsWith("1")) return "254" + digits;
   return digits;
@@ -78,13 +81,44 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
       };
     }
 
-    try {
-      const res = await fetch("https://api.nestlink.co.ke/runPrompt", {
-        method: "POST",
+    const siteUrl = process.env.URL || process.env.DEPLOY_URL || "https://heistfx.netlify.app";
+    const callbackUrl = `${siteUrl}/.netlify/functions/mpesa-callback`;
+    const desc = `${data.description} (${data.reference})`.slice(0, 140);
+
+    const commonBody = {
+      phone,
+      amount: data.amount,
+      callback_url: callbackUrl,
+      account_reference: data.reference,
+      transaction_desc: desc,
+    };
+
+    const attempts: { url: string; headers: Record<string, string>; body: Record<string, unknown> }[] = [
+      {
+        url: "https://api.nestlink.co.ke/api/stk/push",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          "Api-Secret": apiKey,
+          "Api-secret": apiKey,
+        },
+        body: commonBody,
+      },
+      {
+        url: "https://api.nestlink.co.ke/api/stk/push",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "Api-secret": apiKey,
+        },
+        body: { ...commonBody, api_key: apiKey },
+      },
+      {
+        url: "https://api.nestlink.co.ke/api/stk/push",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "Api-secret": apiKey,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
           phone,
@@ -117,4 +151,20 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
         error: error instanceof Error ? `${error.message}. Use the Till number, pay via USDT (TRC20), or contact support.` : "Network error reaching payment provider. Use the Till number, pay via USDT (TRC20), or contact support.",
       };
     }
+
+    const meaningful = errors.find(
+      (e) =>
+        !e.includes("404") &&
+        !e.includes("Not Found") &&
+        !e.includes("timed out") &&
+        !e.includes("Non-JSON") &&
+        !e.includes("Network error"),
+    );
+    return {
+      ok: false as const,
+      error:
+        meaningful ||
+        errors[0] ||
+        "Could not reach payment provider. Please pay to Till number and upload proof.",
+    };
   });

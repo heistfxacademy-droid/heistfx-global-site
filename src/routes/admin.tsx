@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity, Eye as EyeIcon, Briefcase } from "lucide-react";
 
@@ -60,10 +61,10 @@ function Admin() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) { navigate({ to: "/login" }); return; }
       setEmail(u.user.email || "");
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-      const admin = roles?.some((r) => r.role === "admin") || false;
-      setIsAdmin(admin);
-      if (admin) await load();
+
+      const adminResult = await adminFn({ data: { userId: u.user.id, email: u.user.email || "" } });
+      setIsAdmin(adminResult.isAdmin);
+      if (adminResult.isAdmin) await load();
       setLoading(false);
     })();
   }, [navigate]);
@@ -91,6 +92,22 @@ function Admin() {
 
   async function signOut() { await supabase.auth.signOut(); navigate({ to: "/" }); }
 
+  const filteredOrders = orders.filter((o) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return [o.full_name, o.email, o.mpesa_phone, o.mt5_account, o.payment_ref, o.plan, o.status].some((v) => v?.toLowerCase?.()?.includes(s));
+  });
+  const filteredMerch = merch.filter((o) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return [o.full_name, o.email, o.phone, o.address, o.product, o.status].some((v) => v?.toLowerCase?.()?.includes(s));
+  });
+  const filteredUsers = users.filter((u) => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return [u.full_name, u.email, u.phone].some((v) => v?.toLowerCase?.()?.includes(s));
+  });
+
   if (loading) return <div className="min-h-screen bg-background grid place-items-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>;
 
   if (!isAdmin) {
@@ -105,6 +122,16 @@ function Admin() {
       </div>
     );
   }
+
+  const stats = {
+    totalOrders: orders.length,
+    pendingOrders: orders.filter((o) => o.status === "pending").length,
+    paidOrders: orders.filter((o) => o.status === "paid").length,
+    deliveredOrders: orders.filter((o) => o.status === "delivered").length,
+    totalMerch: merch.length,
+    totalUsers: users.length,
+    totalRevenue: orders.filter((o) => o.status === "paid" || o.status === "delivered").reduce((s, o) => s + (o.amount_usd || 0), 0),
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -137,8 +164,8 @@ function Admin() {
 
         {tab === "ea" ? (
           <div className="space-y-3">
-            {orders.length === 0 && <p className="text-muted-foreground text-center py-10">No EA orders yet.</p>}
-            {orders.map((o) => (
+            {filteredOrders.length === 0 && <p className="text-muted-foreground text-center py-10">{search ? "No matching EA orders." : "No EA orders yet."}</p>}
+            {filteredOrders.map((o) => (
               <div key={o.id} className="bg-card border border-border rounded-xl p-5">
                 <div className="flex flex-wrap items-start gap-4">
                   <div className="flex-1 min-w-[250px]">
@@ -157,7 +184,7 @@ function Admin() {
                       <div><span className="text-muted-foreground">Ref:</span> <span className="font-mono">{o.payment_ref || "—"}</span></div>
                       <div><span className="text-muted-foreground">Date:</span> {new Date(o.created_at).toLocaleString()}</div>
                     </div>
-                    {o.ea_sent_at && <div className="text-xs text-green-400 mt-2">✓ EA sent {new Date(o.ea_sent_at).toLocaleString()}</div>}
+                    {o.ea_sent_at && <div className="text-xs text-green-400 mt-2">EA sent {new Date(o.ea_sent_at).toLocaleString()}</div>}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
@@ -177,8 +204,8 @@ function Admin() {
           </div>
         ) : tab === "merch" ? (
           <div className="space-y-3">
-            {merch.length === 0 && <p className="text-muted-foreground text-center py-10">No merch orders yet.</p>}
-            {merch.map((o) => (
+            {filteredMerch.length === 0 && <p className="text-muted-foreground text-center py-10">{search ? "No matching merch orders." : "No merch orders yet."}</p>}
+            {filteredMerch.map((o) => (
               <div key={o.id} className="bg-card border border-border rounded-xl p-5">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-bold capitalize">{o.product}</span>
