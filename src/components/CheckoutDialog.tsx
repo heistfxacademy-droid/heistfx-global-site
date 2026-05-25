@@ -189,6 +189,11 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
               </div>
               <p className="text-xs text-muted-foreground">Send the exact USDT amount on the TRON (TRC20) network only. Wrong network = lost funds.</p>
               <div>
+                <label className="text-xs font-medium text-muted-foreground">Phone number (for contact)</label>
+                <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="07XXXXXXXX"
+                  className="mt-1 w-full rounded-lg bg-surface-2 border border-border px-3 py-2.5 text-sm focus:outline-none focus:border-primary" />
+              </div>
+              <div>
                 <label className="text-xs font-medium text-muted-foreground">Transaction hash</label>
                 <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="TRC20 tx hash"
                   className="mt-1 w-full rounded-lg bg-surface-2 border border-border px-3 py-2.5 text-sm font-mono focus:outline-none focus:border-primary" />
