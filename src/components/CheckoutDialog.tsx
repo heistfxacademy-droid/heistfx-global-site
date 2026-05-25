@@ -88,7 +88,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
         amount_usd: plan.usd,
         amount_kes: amountKes,
         payment_method: method,
-        mpesa_phone: method === "mpesa" ? form.phone : null,
+        mpesa_phone: form.phone,
         mt5_account: form.mt5_account,
         full_name: form.full_name,
         email: form.email,
