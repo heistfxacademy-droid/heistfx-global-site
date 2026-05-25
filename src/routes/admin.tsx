@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { ensureAdminRole } from "@/lib/admin.functions";
 import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity, Eye as EyeIcon, Briefcase } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
@@ -18,9 +19,11 @@ const STATUS_COLORS: Record<string, string> = {
 
 function Admin() {
   const navigate = useNavigate();
+  const adminFn = useServerFn(ensureAdminRole);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
+  const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"ea" | "merch" | "managed" | "signups">("ea");
   const [orders, setOrders] = useState<any[]>([]);
   const [merch, setMerch] = useState<any[]>([]);
@@ -28,6 +31,7 @@ function Admin() {
   const [signups, setSignups] = useState<any[]>([]);
   const [stats, setStats] = useState({ totalVisits: 0, visits24h: 0, uniqueVisitors: 0, signups: 0, activeUsers24h: 0 });
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
+  const users = signups;
 
   async function load() {
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -123,15 +127,6 @@ function Admin() {
     );
   }
 
-  const stats = {
-    totalOrders: orders.length,
-    pendingOrders: orders.filter((o) => o.status === "pending").length,
-    paidOrders: orders.filter((o) => o.status === "paid").length,
-    deliveredOrders: orders.filter((o) => o.status === "delivered").length,
-    totalMerch: merch.length,
-    totalUsers: users.length,
-    totalRevenue: orders.filter((o) => o.status === "paid" || o.status === "delivered").reduce((s, o) => s + (o.amount_usd || 0), 0),
-  };
 
   return (
     <div className="min-h-screen bg-background">
