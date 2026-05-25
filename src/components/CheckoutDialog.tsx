@@ -24,12 +24,8 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const [error, setError] = useState("");
   const [stkLoading, setStkLoading] = useState(false);
   const [stkMsg, setStkMsg] = useState("");
-  const [exchangeRate, setExchangeRate] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
-  const [rateIsLive, setRateIsLive] = useState(false);
   const stkFn = useServerFn(sendNestlinkStk);
-  const rateFn = useServerFn(getExchangeRate);
 
-  const amountKes = Math.round(plan.usd * exchangeRate);
   const amountKes = Math.round(plan.usd * usdToKes);
 
   async function triggerStk() {
