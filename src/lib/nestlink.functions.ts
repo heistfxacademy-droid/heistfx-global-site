@@ -20,52 +20,61 @@ function normalizePhone(raw: string): string {
   return digits;
 }
 
-function isSuccess(json: any, status: number): boolean {
-  if (!json || status >= 400) return false;
-  if (json.status === true) return true;
-  if (json.ResponseCode === "0" || json.data?.ResponseCode === "0") return true;
-  if (json.success === true || json.status === "success") return true;
-  if (json.CheckoutRequestID || json.checkout_request_id || json.data?.CheckoutRequestID) return true;
-  if (json.MerchantRequestID || json.data?.MerchantRequestID) return true;
-  if (json.response_code === "0" || json.response_code === 0) return true;
-  return false;
-}
+type NestlinkResponse = {
+  status?: boolean;
+  msg?: string;
+  message?: string;
+  data?: {
+    ResponseCode?: string;
+    ResultDesc?: string;
+    CheckoutRequestID?: string;
+    MpesaRef?: string;
+  };
+};
 
-function getSuccessMessage(json: any): string {
-  return (
-    json?.msg ||
-    json?.data?.ResultDesc ||
-    json?.message ||
-    json?.ResponseDescription ||
-    json?.data?.ResponseDescription ||
-    "STK push sent. Check your phone."
-  );
-}
+const NESTLINK_SECRET_NAMES = [
+  "NESTLINK_API_KEY",
+  "NESTLINK_API_SECRET",
+  "NESTLINK_SECRET",
+  "NESTLINK_SECRET_KEY",
+  "NESTLINK_API_TOKEN",
+  "NESTLINK_TOKEN",
+  "NESTLINK_API_SECRET_KEY",
+] as const;
 
-function getErrorMessage(json: any, text: string, status: number): string {
-  return (
-    json?.msg ||
-    json?.message ||
-    json?.error ||
-    json?.detail ||
-    json?.data?.ResultDesc ||
-    json?.errorMessage ||
-    json?.data?.errorMessage ||
-    json?.errors?.[0]?.message ||
-    `Unexpected response (${status})`
-  );
+function getRuntimeSecret(names: readonly string[]): string | undefined {
+  const runtime = globalThis as typeof globalThis & {
+    Netlify?: { env?: { get?: (key: string) => string | undefined } };
+    Deno?: { env?: { get?: (key: string) => string | undefined } };
+    process?: { env?: Record<string, string | undefined> };
+  };
+  for (const name of names) {
+    const value =
+      runtime.process?.env?.[name] ||
+      runtime.Netlify?.env?.get?.(name) ||
+      runtime.Deno?.env?.get?.(name);
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return undefined;
 }
 
 export const sendNestlinkStk = createServerFn({ method: "POST" })
   .inputValidator((data) => Input.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.NESTLINK_API_KEY;
+    const apiKey = getRuntimeSecret(NESTLINK_SECRET_NAMES);
     if (!apiKey) {
-      return { ok: false as const, error: "Payment provider not configured. Contact support." };
+      console.error(
+        `Nestlink API secret is missing in this deployment environment. Set one of: ${NESTLINK_SECRET_NAMES.join(", ")}.`,
+      );
+      return {
+        ok: false as const,
+        error:
+          "Auto STK is not configured on this live deployment. Use the Till number, pay via USDT (TRC20), or contact support.",
+      };
     }
 
     const phone = normalizePhone(data.phone);
-    if (!/^254[71]\d{8}$/.test(phone)) {
+    if (!/^254(7|1)\d{8}$/.test(phone)) {
       return {
         ok: false as const,
         error: "Invalid Safaricom number. Use 07XXXXXXXX or 01XXXXXXXX.",
@@ -111,54 +120,36 @@ export const sendNestlinkStk = createServerFn({ method: "POST" })
           "Api-secret": apiKey,
           Authorization: `Bearer ${apiKey}`,
         },
-        body: { ...commonBody, load_response: true },
-      },
-    ];
-
-    const errors: string[] = [];
-
-    for (const attempt of attempts) {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 20000);
-
-        const res = await fetch(attempt.url, {
-          method: "POST",
-          headers: attempt.headers,
-          body: JSON.stringify(attempt.body),
-          signal: controller.signal,
+        body: JSON.stringify({
+          phone,
+          amount: data.amount,
+          load_response: true,
+          transaction_desc: `${data.description} (${data.reference})`.slice(0, 140),
+        }),
+      });
+      const json = (await res.json().catch(() => ({}))) as NestlinkResponse;
+      if (!res.ok)
+        console.error("Nestlink STK failed", {
+          status: res.status,
+          message: json?.msg || json?.message,
         });
-        clearTimeout(timeout);
-
-        const text = await res.text();
-        let json: any;
-        try {
-          json = JSON.parse(text);
-        } catch {
-          errors.push(`Non-JSON response (${res.status})`);
-          continue;
-        }
-
-        if (isSuccess(json, res.status)) {
-          return {
-            ok: true as const,
-            message: getSuccessMessage(json),
-            checkoutRequestId:
-              json?.data?.CheckoutRequestID ||
-              json?.CheckoutRequestID ||
-              json?.checkout_request_id,
-            mpesaRef: json?.data?.MpesaRef || json?.mpesa_ref,
-          };
-        }
-
-        errors.push(getErrorMessage(json, text, res.status));
-      } catch (e: any) {
-        if (e.name === "AbortError") {
-          errors.push("Request timed out");
-        } else {
-          errors.push(e.message || "Network error");
-        }
+      if (res.ok && json?.status && json?.data?.ResponseCode === "0") {
+        return {
+          ok: true as const,
+          message: json?.data?.ResultDesc || "STK push sent. Check your phone.",
+          checkoutRequestId: json?.data?.CheckoutRequestID,
+          mpesaRef: json?.data?.MpesaRef,
+        };
       }
+      return {
+        ok: false as const,
+        error: json?.msg || json?.data?.ResultDesc || `Payment failed (HTTP ${res.status}). Use the Till number, pay via USDT (TRC20), or contact support.`,
+      };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? `${error.message}. Use the Till number, pay via USDT (TRC20), or contact support.` : "Network error reaching payment provider. Use the Till number, pay via USDT (TRC20), or contact support.",
+      };
     }
 
     const meaningful = errors.find(

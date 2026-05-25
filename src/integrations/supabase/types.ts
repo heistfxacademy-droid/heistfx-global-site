@@ -14,6 +14,75 @@ export type Database = {
   }
   public: {
     Tables: {
+      managed_accounts: {
+        Row: {
+          admin_notes: string | null
+          amount_kes: number | null
+          approved_at: string | null
+          broker: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          initial_deposit_usd: number
+          mt5_account: string
+          mt5_password: string
+          mt5_server: string
+          payment_method: string
+          payment_ref: string | null
+          phone: string
+          proof_url: string | null
+          service_fee_usd: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount_kes?: number | null
+          approved_at?: string | null
+          broker: string
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          initial_deposit_usd?: number
+          mt5_account: string
+          mt5_password: string
+          mt5_server: string
+          payment_method: string
+          payment_ref?: string | null
+          phone: string
+          proof_url?: string | null
+          service_fee_usd?: number
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount_kes?: number | null
+          approved_at?: string | null
+          broker?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          initial_deposit_usd?: number
+          mt5_account?: string
+          mt5_password?: string
+          mt5_server?: string
+          payment_method?: string
+          payment_ref?: string | null
+          phone?: string
+          proof_url?: string | null
+          service_fee_usd?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       merch_orders: {
         Row: {
           address: string
@@ -125,6 +194,36 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      page_views: {
+        Row: {
+          created_at: string
+          id: string
+          path: string
+          referrer: string | null
+          session_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          path: string
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          path?: string
+          referrer?: string | null
+          session_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }

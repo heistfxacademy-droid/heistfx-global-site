@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot, Zap, Lock, Brain, Shield, Smartphone, ArrowRight, TrendingUp,
@@ -11,7 +11,8 @@ import dashImg from "@/assets/dashboard.jpg";
 import hoodieImg from "@/assets/hoodie.png";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { MerchDialog } from "@/components/MerchDialog";
-import type { PlanKey } from "@/lib/payment-config";
+import { AccountManagementDialog } from "@/components/AccountManagementDialog";
+import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -43,6 +44,7 @@ function Nav() {
           <a href="#features" className="hover:text-foreground">Features</a>
           <a href="#how" className="hover:text-foreground">How It Works</a>
           <a href="#pricing" className="hover:text-foreground">Pricing</a>
+          <a href="#managed" className="hover:text-foreground">Managed Accounts</a>
           <a href="#merch" className="hover:text-foreground">Merch</a>
           <a href="#install" className="hover:text-foreground">Install Guide</a>
           <a href="#about" className="hover:text-foreground">About</a>
@@ -351,16 +353,17 @@ function About() {
 
 function Pricing() {
   const [open, setOpen] = useState<PlanKey | null>(null);
-  const plans: Array<{ key: PlanKey; name: string; desc: string; price: string; per: string; featured?: boolean; feats: string[] }> = [
-    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", price: "$77", per: "/month", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
-    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", price: "$199", per: "/3 months", featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
-    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", price: "$599", per: "one-time", feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
+
+  const plans: Array<{ key: PlanKey; name: string; desc: string; usd: number; price: string; per: string; featured?: boolean; feats: string[] }> = [
+    { key: "monthly", name: "Monthly", desc: "Perfect for trying out the bot", usd: PLANS.monthly.usd, price: `$${PLANS.monthly.usd}`, per: PLANS.monthly.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Email support", "Monthly updates"] },
+    { key: "quarterly", name: "Quarterly", desc: "Save vs monthly — great mid-term option", usd: PLANS.quarterly.usd, price: `$${PLANS.quarterly.usd}`, per: PLANS.quarterly.per, featured: true, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority email support", "All updates included"] },
+    { key: "lifetime", name: "Lifetime", desc: "One payment for lifetime bot access", usd: PLANS.lifetime.usd, price: `$${PLANS.lifetime.usd}`, per: PLANS.lifetime.per, feats: ["Full EA access", "1 MT5 account license", "Auto risk management", "Priority support", "Lifetime updates included", "Free strategy guides"] },
   ];
   return (
     <section id="pricing" className="container mx-auto px-6 py-24">
       <div className="text-center max-w-2xl mx-auto">
         <h2 className="text-4xl md:text-5xl font-bold">Simple, Transparent Pricing</h2>
-        <p className="mt-4 text-muted-foreground">Pay via M-Pesa STK Push or USDT (TRC20). Auto checkout — we deliver your EA after payment confirmation.</p>
+        <p className="mt-4 text-muted-foreground">Pay via M-Pesa STK Push or USDT (TRC20). Prices in USD — converted to KES live at checkout.</p>
       </div>
       <div className="mt-14 grid md:grid-cols-3 gap-6">
         {plans.map((p) => (
@@ -372,6 +375,7 @@ function Pricing() {
               <span className="text-5xl font-bold text-gradient">{p.price}</span>
               <span className="text-muted-foreground">{p.per}</span>
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">Converted to KES at live rate during M-Pesa checkout</p>
             <ul className="mt-6 space-y-3">
               {p.feats.map((f) => <li key={f} className="flex gap-2 text-sm"><Check className="w-4 h-4 text-primary mt-0.5 shrink-0" /> {f}</li>)}
             </ul>
@@ -715,6 +719,74 @@ function InstallGuide() {
   );
 }
 
+function ManagedAccounts() {
+  const [open, setOpen] = useState(false);
+  const perks = [
+    ["Minimum deposit", "$200 USD on your own MT5 account"],
+    ["Profit split", "50/50 between you and Heist Global"],
+    ["Withdrawals", "Daily, on any profits made"],
+    ["Service fee", "$19 one-time (non-refundable)"],
+  ];
+  return (
+    <section id="managed" className="container mx-auto px-6 py-24">
+      <div className="text-center max-w-2xl mx-auto">
+        <span className="text-sm font-semibold text-primary uppercase tracking-wider">Done-For-You</span>
+        <h2 className="mt-3 text-4xl md:text-5xl font-bold">Account Management</h2>
+        <p className="mt-4 text-muted-foreground">
+          Don't want to trade yourself? Share your MT5 login and we'll trade your account for you. 50/50 profit split, daily withdrawals on any profits, one-time $19 service fee.
+        </p>
+      </div>
+
+      <div className="mt-14 max-w-4xl mx-auto rounded-3xl border border-border bg-card p-8 md:p-12">
+        <div className="grid md:grid-cols-2 gap-8">
+          <div>
+            <h3 className="text-2xl font-bold">How it works</h3>
+            <ol className="mt-5 space-y-3 text-sm">
+              {[
+                "Fund your MT5 account with at least $200 USD on your broker.",
+                "Submit your MT5 login, password, server and broker name in the form.",
+                "Pay the one-time $19 service fee (M-Pesa or USDT).",
+                "Once we confirm payment, we log in and start trading your account.",
+                "Withdraw your share of profits daily, straight from your broker.",
+              ].map((t, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="grid place-items-center w-7 h-7 rounded-full bg-primary/15 text-primary font-bold shrink-0">{i + 1}</span>
+                  <span className="text-foreground/90">{t}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div>
+            <div className="rounded-2xl border border-border bg-surface-2 p-6">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">Service terms</div>
+              <ul className="mt-3 space-y-3 text-sm">
+                {perks.map(([k, v]) => (
+                  <li key={k} className="flex justify-between gap-4 border-b border-border/60 pb-2 last:border-0 last:pb-0">
+                    <span className="text-muted-foreground">{k}</span>
+                    <span className="font-semibold text-right">{v}</span>
+                  </li>
+                ))}
+              </ul>
+              <button onClick={() => setOpen(true)} className="mt-6 w-full rounded-xl bg-primary text-primary-foreground py-3 font-semibold hover:opacity-90 transition">
+                Submit my MT5 account
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 rounded-xl border border-amber-400/30 bg-amber-400/10 p-5 text-sm text-amber-100">
+          <strong className="block">⚠️ Risk disclaimer</strong>
+          <p className="mt-2 leading-relaxed">
+            Trading is risky and profits are <strong>not guaranteed</strong>. We don't control the markets and on a bad day in the office your account can lose money. <strong>No refunds or compensation</strong> will be issued for any money lost in the market. The $19 service fee is non-refundable.
+          </p>
+        </div>
+      </div>
+
+      {open && <AccountManagementDialog onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
 function Home() {
   return (
     <main className="min-h-screen">
@@ -732,6 +804,7 @@ function Home() {
       <Testimonials />
       <About />
       <Pricing />
+      <ManagedAccounts />
       <Merch />
       <InstallGuide />
       <Contact />

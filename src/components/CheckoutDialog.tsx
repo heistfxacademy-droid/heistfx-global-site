@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PAYMENT_CONFIG, PLANS, type PlanKey } from "@/lib/payment-config";
 import { sendNestlinkStk } from "@/lib/nestlink.functions";
-import { getExchangeRate } from "@/lib/exchange-rate.functions";
+import { fetchUsdToKesRate } from "@/lib/rates";
 import { X, Copy, Upload, Phone, CheckCircle2, Loader2 } from "lucide-react";
 
 type Method = "mpesa" | "usdt";
@@ -11,6 +11,8 @@ type Method = "mpesa" | "usdt";
 export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose: () => void }) {
   const plan = PLANS[planKey];
 
+  const [usdToKes, setUsdToKes] = useState(PAYMENT_CONFIG.fallbackUsdToKes);
+  const [rateSource, setRateSource] = useState<"live" | "fallback">("fallback");
   const [user, setUser] = useState<{ id: string; email: string } | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [step, setStep] = useState<"details" | "pay" | "done">("details");
@@ -28,6 +30,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
   const rateFn = useServerFn(getExchangeRate);
 
   const amountKes = Math.round(plan.usd * exchangeRate);
+  const amountKes = Math.round(plan.usd * usdToKes);
 
   async function triggerStk() {
     setStkMsg(""); setError("");
@@ -36,13 +39,17 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
     try {
       const r = await stkFn({ data: { phone: form.phone, amount: amountKes, reference: `EA-${planKey}-${Date.now().toString().slice(-6)}`, description: `Heistfx ${plan.name}` } });
       if (r.ok) setStkMsg("STK sent — check your phone and enter your M-Pesa PIN.");
-      else setStkMsg(r.error || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
+      else setStkMsg(r.error || "STK push failed. Use the Till number below, switch to USDT (TRC20), or contact support.");
     } catch (e: any) {
-      setStkMsg(e?.message || "Could not auto-send. Pay to the Till number or use USDT (TRC20).");
+      setStkMsg(e?.message || "STK push failed. Use the Till number below, switch to USDT (TRC20), or contact support.");
     } finally { setStkLoading(false); }
   }
 
   useEffect(() => {
+    fetchUsdToKesRate().then((r) => {
+      setUsdToKes(r.rate);
+      setRateSource(r.source);
+    });
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) {
         setUser({ id: data.user.id, email: data.user.email || "" });
@@ -90,7 +97,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
         amount_usd: plan.usd,
         amount_kes: amountKes,
         payment_method: method,
-        mpesa_phone: method === "mpesa" ? form.phone : null,
+        mpesa_phone: form.phone,
         mt5_account: form.mt5_account,
         full_name: form.full_name,
         email: form.email,
@@ -112,7 +119,8 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
       <div className="flex items-center justify-between px-6 py-4 border-b border-border">
         <div>
           <div className="text-xs uppercase tracking-wider text-muted-foreground">Checkout</div>
-          <div className="font-bold text-lg">{plan.name} — ${plan.usd}{plan.per}</div>
+          <div className="font-bold text-lg">{plan.name} — KES {amountKes.toLocaleString()}{plan.per}</div>
+          <div className="text-xs text-muted-foreground">${plan.usd} at {rateSource === "live" ? "live" : "fallback"} USD/KES rate</div>
         </div>
         <button onClick={onClose} className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" /></button>
       </div>
@@ -162,6 +170,7 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                   <span>Rate: 1 USD = {exchangeRate.toFixed(2)} KES</span>
                   {rateIsLive && <span className="text-green-400">Live rate</span>}
                 </div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Rate</span><span>1 USD = KES {usdToKes.toFixed(2)}</span></div>
                 <div className="flex justify-between items-center"><span className="text-muted-foreground">M-Pesa Till</span>
                   <button onClick={() => navigator.clipboard.writeText(PAYMENT_CONFIG.mpesaTill)} className="font-mono font-bold flex items-center gap-1.5">{PAYMENT_CONFIG.mpesaTill} <Copy className="w-3.5 h-3.5" /></button>
                 </div>
@@ -171,7 +180,11 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                 {stkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Phone className="w-4 h-4" />}
                 Send STK Push to {form.phone || "my phone"}
               </button>
-              {stkMsg && <p className="text-xs text-primary">{stkMsg}</p>}
+              {stkMsg && (
+                <div className={`text-xs rounded-lg px-3 py-2 ${stkMsg.toLowerCase().includes("sent") ? "text-green-400 bg-green-400/10" : "text-amber-400 bg-amber-400/10 border border-amber-400/20"}`}>
+                  {stkMsg}
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">Approve the STK prompt on your phone, then enter the M-Pesa confirmation code below and submit.</p>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">M-Pesa confirmation code (optional)</label>
@@ -188,6 +201,11 @@ export function CheckoutDialog({ planKey, onClose }: { planKey: PlanKey; onClose
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">Send the exact USDT amount on the TRON (TRC20) network only. Wrong network = lost funds.</p>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Phone number (for contact)</label>
+                <input type="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="07XXXXXXXX"
+                  className="mt-1 w-full rounded-lg bg-surface-2 border border-border px-3 py-2.5 text-sm focus:outline-none focus:border-primary" />
+              </div>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Transaction hash</label>
                 <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} placeholder="TRC20 tx hash"

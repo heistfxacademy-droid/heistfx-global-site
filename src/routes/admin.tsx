@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { ensureAdminRole } from "@/lib/admin.functions";
-import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Users, Package, ShoppingBag, Search } from "lucide-react";
+import { Bot, Loader2, LogOut, CheckCircle2, Send, ShieldAlert, ExternalLink, RefreshCw, Eye, Users, UserPlus, Activity, Eye as EyeIcon, Briefcase } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
   component: Admin,
@@ -22,22 +21,39 @@ function Admin() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [email, setEmail] = useState("");
-  const [tab, setTab] = useState<"ea" | "merch" | "users">("ea");
+  const [tab, setTab] = useState<"ea" | "merch" | "managed" | "signups">("ea");
   const [orders, setOrders] = useState<any[]>([]);
   const [merch, setMerch] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
-  const [search, setSearch] = useState("");
-  const adminFn = useServerFn(ensureAdminRole);
+  const [managed, setManaged] = useState<any[]>([]);
+  const [signups, setSignups] = useState<any[]>([]);
+  const [stats, setStats] = useState({ totalVisits: 0, visits24h: 0, uniqueVisitors: 0, signups: 0, activeUsers24h: 0 });
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 
   async function load() {
-    const [eaRes, mRes, uRes] = await Promise.all([
+    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [eaRes, mRes, mgmtRes, vTotal, v24, vUniq, signupsRes, active24] = await Promise.all([
       supabase.from("orders").select("*").order("created_at", { ascending: false }),
       supabase.from("merch_orders").select("*").order("created_at", { ascending: false }),
+      supabase.from("managed_accounts").select("*").order("created_at", { ascending: false }),
+      supabase.from("page_views").select("*", { count: "exact", head: true }),
+      supabase.from("page_views").select("*", { count: "exact", head: true }).gte("created_at", since24h),
+      supabase.from("page_views").select("session_id"),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("page_views").select("session_id").gte("created_at", since24h),
     ]);
     setOrders(eaRes.data || []);
     setMerch(mRes.data || []);
-    setUsers(uRes.data || []);
+    setManaged(mgmtRes.data || []);
+    setSignups(signupsRes.data || []);
+    const uniqueAll = new Set((vUniq.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
+    const uniqueActive = new Set((active24.data || []).map((r: any) => r.session_id).filter(Boolean)).size;
+    setStats({
+      totalVisits: vTotal.count || 0,
+      visits24h: v24.count || 0,
+      uniqueVisitors: uniqueAll,
+      signups: signupsRes.data?.length || 0,
+      activeUsers24h: uniqueActive,
+    });
   }
 
   useEffect(() => {
@@ -65,6 +81,11 @@ function Admin() {
   }
   async function updateMerch(id: string, patch: any) {
     const { error } = await supabase.from("merch_orders").update(patch).eq("id", id);
+    if (error) { alert(error.message); return; }
+    await load();
+  }
+  async function updateManaged(id: string, patch: any) {
+    const { error } = await supabase.from("managed_accounts").update(patch).eq("id", id);
     if (error) { alert(error.message); return; }
     await load();
   }
@@ -126,44 +147,19 @@ function Admin() {
       </header>
 
       <main className="container mx-auto px-6 py-10">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="rounded-xl border border-border bg-card p-4">
-            <div className="text-2xl font-bold text-gradient">{stats.totalOrders}</div>
-            <div className="text-xs text-muted-foreground mt-1">Total EA Orders</div>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <div className="text-2xl font-bold text-yellow-400">{stats.pendingOrders}</div>
-            <div className="text-xs text-muted-foreground mt-1">Pending</div>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <div className="text-2xl font-bold text-green-400">{stats.deliveredOrders}</div>
-            <div className="text-xs text-muted-foreground mt-1">Delivered</div>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <div className="text-2xl font-bold text-primary">{stats.totalUsers}</div>
-            <div className="text-xs text-muted-foreground mt-1">Registered Users</div>
-          </div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+          <StatCard icon={<Eye className="w-4 h-4" />} label="Total visits" value={stats.totalVisits} />
+          <StatCard icon={<Activity className="w-4 h-4" />} label="Visits (24h)" value={stats.visits24h} />
+          <StatCard icon={<Users className="w-4 h-4" />} label="Unique visitors" value={stats.uniqueVisitors} />
+          <StatCard icon={<UserPlus className="w-4 h-4" />} label="Signups" value={stats.signups} />
+          <StatCard icon={<Activity className="w-4 h-4" />} label="Active (24h)" value={stats.activeUsers24h} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <div className="flex gap-2">
-            <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1.5 ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>
-              <Package className="w-3.5 h-3.5" /> EA Orders ({orders.length})
-            </button>
-            <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1.5 ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>
-              <ShoppingBag className="w-3.5 h-3.5" /> Merch Orders ({merch.length})
-            </button>
-            <button onClick={() => setTab("users")} className={`rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1.5 ${tab === "users" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>
-              <Users className="w-3.5 h-3.5" /> Users ({users.length})
-            </button>
-          </div>
-          <div className="flex-1 min-w-[200px]">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search orders, users..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg bg-surface-2 border border-border text-sm focus:outline-none focus:border-primary" />
-            </div>
-          </div>
+        <div className="flex gap-2 mb-6 flex-wrap">
+          <button onClick={() => setTab("ea")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "ea" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>EA Orders ({orders.length})</button>
+          <button onClick={() => setTab("merch")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "merch" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Merch Orders ({merch.length})</button>
+          <button onClick={() => setTab("managed")} className={`rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1.5 ${tab === "managed" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}><Briefcase className="w-3.5 h-3.5" /> Managed Accounts ({managed.length})</button>
+          <button onClick={() => setTab("signups")} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === "signups" ? "bg-primary text-primary-foreground" : "bg-surface-2 text-muted-foreground"}`}>Signups ({signups.length})</button>
         </div>
 
         {tab === "ea" ? (
@@ -233,67 +229,76 @@ function Admin() {
               </div>
             ))}
           </div>
-        ) : (
+        ) : tab === "managed" ? (
           <div className="space-y-3">
-            {filteredUsers.length === 0 && <p className="text-muted-foreground text-center py-10">{search ? "No matching users." : "No registered users yet."}</p>}
-            {filteredUsers.map((u) => {
-              const userOrders = orders.filter((o) => o.user_id === u.user_id);
-              const userMerch = merch.filter((o) => o.user_id === u.user_id);
+            {managed.length === 0 && <p className="text-muted-foreground text-center py-10">No managed-account requests yet.</p>}
+            {managed.map((m) => {
+              const show = !!revealed[m.id];
               return (
-                <div key={u.id} className="bg-card border border-border rounded-xl p-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="grid place-items-center w-10 h-10 rounded-full bg-primary/15 text-primary font-bold text-sm">
-                      {(u.full_name || u.email || "?").charAt(0).toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-[200px]">
-                      <div className="font-bold">{u.full_name || "No name"}</div>
-                      <div className="text-sm text-muted-foreground">{u.email || "No email"}</div>
-                    </div>
-                    <div className="flex gap-3 text-xs">
-                      {userOrders.length > 0 && (
-                        <span className="px-2 py-1 rounded-lg bg-primary/15 text-primary font-semibold">
-                          {userOrders.length} EA order{userOrders.length !== 1 ? "s" : ""}
-                        </span>
-                      )}
-                      {userMerch.length > 0 && (
-                        <span className="px-2 py-1 rounded-lg bg-primary/15 text-primary font-semibold">
-                          {userMerch.length} merch order{userMerch.length !== 1 ? "s" : ""}
-                        </span>
-                      )}
-                      {userOrders.length === 0 && userMerch.length === 0 && (
-                        <span className="px-2 py-1 rounded-lg bg-surface-2 text-muted-foreground font-semibold">No orders</span>
-                      )}
-                    </div>
+                <div key={m.id} className="bg-card border border-border rounded-xl p-5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold">{m.full_name}</span>
+                    <span className="text-primary font-bold">${m.service_fee_usd} fee</span>
+                    <span className="text-xs text-muted-foreground">Deposit ${Number(m.initial_deposit_usd).toLocaleString()}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${STATUS_COLORS[m.status] || ""}`}>{m.status}</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-2 uppercase">{m.payment_method}</span>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1 mt-3 text-sm">
-                    <div><span className="text-muted-foreground">Phone:</span> {u.phone || "—"}</div>
-                    <div><span className="text-muted-foreground">Joined:</span> {new Date(u.created_at).toLocaleDateString()}</div>
-                    <div><span className="text-muted-foreground">Total spent:</span> ${userOrders.reduce((s: number, o: any) => s + (o.amount_usd || 0), 0)}</div>
-                    <div><span className="text-muted-foreground">Status:</span> {userOrders.some((o: any) => o.status === "delivered") ? <span className="text-green-400">Active customer</span> : userOrders.length > 0 ? <span className="text-yellow-400">Has orders</span> : <span className="text-muted-foreground">Browsing</span>}</div>
-                  </div>
-                  {userOrders.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-border">
-                      <div className="text-xs text-muted-foreground mb-2">Order history:</div>
-                      <div className="flex flex-wrap gap-2">
-                        {userOrders.map((o: any) => (
-                          <span key={o.id} className={`px-2 py-1 rounded text-xs font-semibold ${STATUS_COLORS[o.status] || ""}`}>
-                            {o.plan} ${o.amount_usd} — {o.status}
-                          </span>
-                        ))}
-                        {userMerch.map((o: any) => (
-                          <span key={o.id} className={`px-2 py-1 rounded text-xs font-semibold ${STATUS_COLORS[o.status] || ""}`}>
-                            {o.product} KES {o.amount_kes} — {o.status}
-                          </span>
-                        ))}
-                      </div>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-1 mt-3 text-sm">
+                    <div><span className="text-muted-foreground">Email:</span> {m.email}</div>
+                    <div><span className="text-muted-foreground">Phone:</span> {m.phone}</div>
+                    <div><span className="text-muted-foreground">Broker:</span> {m.broker}</div>
+                    <div><span className="text-muted-foreground">MT5 login:</span> <span className="font-mono">{m.mt5_account}</span></div>
+                    <div><span className="text-muted-foreground">Server:</span> <span className="font-mono">{m.mt5_server}</span></div>
+                    <div><span className="text-muted-foreground">Date:</span> {new Date(m.created_at).toLocaleString()}</div>
+                    <div className="md:col-span-3 flex items-center gap-2">
+                      <span className="text-muted-foreground">Password:</span>
+                      <span className="font-mono">{show ? m.mt5_password : "••••••••"}</span>
+                      <button onClick={() => setRevealed((r) => ({ ...r, [m.id]: !r[m.id] }))} className="text-xs text-primary inline-flex items-center gap-1"><EyeIcon className="w-3.5 h-3.5" /> {show ? "Hide" : "Reveal"}</button>
+                      {show && <button onClick={() => navigator.clipboard.writeText(m.mt5_password)} className="text-xs text-muted-foreground underline">Copy</button>}
                     </div>
-                  )}
+                    {m.payment_ref && <div className="md:col-span-3"><span className="text-muted-foreground">Payment ref:</span> <span className="font-mono">{m.payment_ref}</span></div>}
+                    {m.approved_at && <div className="md:col-span-3 text-xs text-green-400">✓ Approved {new Date(m.approved_at).toLocaleString()}</div>}
+                  </div>
+                  <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border">
+                    {m.proof_url && <button onClick={() => viewProof(m.proof_url)} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><ExternalLink className="w-3.5 h-3.5" /> View proof</button>}
+                    {m.status !== "paid" && m.status !== "active" && (
+                      <button onClick={() => updateManaged(m.id, { status: "paid" })} className="rounded-lg bg-blue-500/20 text-blue-300 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5" /> Confirm payment</button>
+                    )}
+                    {m.status !== "active" && (
+                      <button onClick={() => updateManaged(m.id, { status: "active", approved_at: new Date().toISOString() })} className="rounded-lg bg-green-500/20 text-green-300 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5"><Send className="w-3.5 h-3.5" /> Approve & start trading</button>
+                    )}
+                    {m.status !== "rejected" && (
+                      <button onClick={() => { if (confirm("Reject this request?")) updateManaged(m.id, { status: "rejected" }); }} className="rounded-lg bg-red-500/20 text-red-300 px-3 py-1.5 text-xs font-semibold">Reject</button>
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
+        ) : (
+          <div className="space-y-3">
+            {signups.length === 0 && <p className="text-muted-foreground text-center py-10">No signups yet.</p>}
+            {signups.map((s) => (
+              <div key={s.id} className="bg-card border border-border rounded-xl p-5 flex items-center justify-between">
+                <div className="flex flex-col gap-1">
+                  <span className="font-bold text-sm">{s.full_name || s.email || "Unnamed user"}</span>
+                  <span className="text-xs text-muted-foreground">{s.email || "—"}</span>
+                </div>
+                <span className="text-xs text-muted-foreground whitespace-nowrap">{new Date(s.created_at).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
         )}
       </main>
+    </div>
+  );
+}
+
+function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <div className="bg-card border border-border rounded-xl p-4">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold uppercase tracking-wide">{icon} {label}</div>
+      <div className="mt-2 text-2xl font-bold">{value.toLocaleString()}</div>
     </div>
   );
 }
