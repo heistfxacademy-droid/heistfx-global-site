@@ -123,7 +123,7 @@ function Admin() {
     );
   }
 
-  const stats = {
+  const orderStats = {
     totalOrders: orders.length,
     pendingOrders: orders.filter((o) => o.status === "pending").length,
     paidOrders: orders.filter((o) => o.status === "paid").length,
