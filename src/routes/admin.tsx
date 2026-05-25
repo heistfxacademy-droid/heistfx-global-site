@@ -123,15 +123,6 @@ function Admin() {
     );
   }
 
-  const orderStats = {
-    totalOrders: orders.length,
-    pendingOrders: orders.filter((o) => o.status === "pending").length,
-    paidOrders: orders.filter((o) => o.status === "paid").length,
-    deliveredOrders: orders.filter((o) => o.status === "delivered").length,
-    totalMerch: merch.length,
-    totalUsers: users.length,
-    totalRevenue: orders.filter((o) => o.status === "paid" || o.status === "delivered").reduce((s, o) => s + (o.amount_usd || 0), 0),
-  };
 
   return (
     <div className="min-h-screen bg-background">
